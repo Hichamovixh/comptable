@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Compta — devis, factures, TVA et comptabilité pour SASU, SAS, SARL, EURL, EI
 
-## Getting Started
+SaaS multi-entreprises : une entreprise gère seule devis, factures, encaissements, dépenses,
+TVA et comptabilité en partie double, puis transmet un FEC à son expert-comptable (ou l'invite en lecture seule).
 
-First, run the development server:
+Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, Tailwind 4, Supabase (Postgres + RLS, Auth, Storage).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Fonctionnalités
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Module | Ce qui est fait |
+|---|---|
+| Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
+| Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
+| Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
+| Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
+| Factures | Brouillon → émission (numéro continu `FA-AAAA-0001` attribué en base, chronologie contrôlée), document figé, avoirs, duplication, encaissements partiels, retards, relance email pré-rédigée |
+| Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
+| Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée |
+| Comptabilité | Journal (VE, AC, BQ, OD, AN) généré automatiquement, balance, OD guidées (capital, compte courant, IS, TVA), **export FEC** conforme (18 colonnes, `SIRENFECAAAAMMJJ.txt`) |
+| TVA | Synthèse mensuelle / trimestrielle / annuelle (CA3/CA12), exigibilité encaissements ou débits, suivi franchise |
+| Pilotage | CA, charges, résultat, IS estimé (15 % / 25 %), trésorerie, à encaisser, retards, devis en attente, échéances fiscales |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Garde-fous en base (impossibles à contourner depuis le client) : RLS par appartenance à l'entreprise,
+totaux recalculés en SQL, facture émise non modifiable ni supprimable, numérotation sans trou (compteur transactionnel),
+encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifiables par l'utilisateur.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Installation
 
-## Learn More
+1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
+2. SQL Editor → exécuter `supabase/migrations/0001_init.sql` (ou `supabase db push`).
+3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
+4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
+5. ```bash
+   npm install
+   npm run dev        # http://localhost:3000
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+Vérifications : `npx tsc --noEmit`, `npx eslint`, `npm run build`.
+Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Feuille de route pour la commercialisation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Priorité par impact (voir aussi les risques en bas) :
 
-## Deploy on Vercel
+1. **Facture électronique** — réception obligatoire pour toutes les entreprises depuis le 1er septembre 2026,
+   émission obligatoire pour les PME, TPE et micro-entreprises au 1er septembre 2027. À faire : génération Factur-X
+   (PDF/A-3 + XML CII EN 16931), puis raccordement API à une plateforme agréée (PA) partenaire.
+   Sans ça, l'outil n'est plus vendable aux TPE en 2027.
+2. **Abonnements Stripe** (plans `solo` / `pro` / `cabinet` déjà prévus en base) + blocage en écriture à la fin d'essai.
+3. **Rapprochement bancaire** : import CSV/OFX d'abord, puis agrégateur DSP2 agréé.
+4. **Clôture annuelle** : bilan et compte de résultat simplifiés depuis la balance, aide à la liasse 2065/2033
+   (le dépôt EDI-TDFC passe par un partenaire EDI).
+5. Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
+6. OCR des justificatifs, catégorisation automatique, factures récurrentes, multi-devises, export Excel.
+7. Juridique : CGU/CGV, mentions légales, DPA RGPD (sous-traitant), politique de conservation (10 ans pour les pièces comptables).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Limites actuelles (à afficher aux clients)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- TVA déductible retenue à la date de paiement (prudent) ; autoliquidation, intracom et immobilisations non gérées automatiquement.
+- Un seul compte bancaire (512000) ; pas d'amortissements automatiques.
+- L'outil prépare les chiffres : il ne dépose pas les déclarations.

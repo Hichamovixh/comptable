@@ -1,0 +1,174 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { FormFacture } from "@/components/FormFacture";
+import { FormulaireAction } from "@/components/FormulaireAction";
+import { contexte } from "@/lib/auth";
+import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
+import { aujourdhui, dateFr, eur } from "@/lib/format";
+import { listerClients } from "@/lib/requetes";
+import type { Paiement } from "@/lib/types";
+import {
+  ajouterPaiement,
+  creerAvoir,
+  dupliquerFacture,
+  emettreFacture,
+  marquerRelance,
+  modifierFacture,
+  supprimerBrouillon,
+  supprimerPaiement,
+} from "../actions";
+
+const MODES: Record<string, string> = {
+  virement: "Virement",
+  cb: "Carte",
+  cheque: "Chèque",
+  especes: "Espèces",
+  prelevement: "Prélèvement",
+  compensation: "Compensation (avoir)",
+  autre: "Autre",
+};
+
+function lienRelance(f: FactureAvecPaiements, reste: number, raison: string): string {
+  const sujet = `Relance facture ${f.numero}`;
+  const corps = [
+    "Bonjour,",
+    "",
+    `Sauf erreur de notre part, la facture ${f.numero} du ${dateFr(f.date_emission)}, échue le ${dateFr(f.date_echeance)}, reste impayée pour un montant de ${eur(reste)}.`,
+    "Pourriez-vous procéder à son règlement dans les meilleurs délais ? Si le paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.",
+    "",
+    "Bien cordialement,",
+    raison,
+  ].join("\n");
+  return `mailto:${encodeURIComponent(f.clients?.email ?? "")}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+}
+
+export default async function PageFacture(props: PageProps<"/factures/[id]">) {
+  const { id } = await props.params;
+  const { supabase, entreprise, peutEcrire } = await contexte();
+  const [{ data }, { data: pData }, clients] = await Promise.all([
+    supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
+    supabase.from("paiements").select("*").eq("facture_id", id).order("date_paiement"),
+    listerClients(),
+  ]);
+  if (!data) notFound();
+  const f = data as FactureAvecPaiements;
+  const paiements = (pData ?? []) as Paiement[];
+  const jour = aujourdhui();
+  const etat = etatFacture(f, jour);
+  const reste = resteDu(f);
+  const titre = f.type === "avoir" ? "Avoir" : "Facture";
+
+  if (f.statut === "brouillon") {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="titre mr-auto">{titre} brouillon</h1>
+          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn">Aperçu</Link>
+        </div>
+        {f.type === "avoir" && (
+          <p className="carte text-sm">Avoir lié à une facture émise : ajustez les lignes au montant à créditer (montants positifs).</p>
+        )}
+        {peutEcrire ? (
+          <>
+            <FormFacture action={modifierFacture.bind(null, f.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} facture={f} />
+            <div className="carte">
+              <h2 className="mb-2 font-medium">Émettre</h2>
+              <p className="mb-2 text-sm text-discret">
+                L'émission attribue un numéro définitif et fige le document. Toute correction passera ensuite par un avoir.
+              </p>
+              <FormulaireAction action={emettreFacture.bind(null, f.id)} libelle={`Émettre ${titre.toLowerCase()} (${eur(f.total_ttc)})`} confirmation="Émettre définitivement ce document ?">
+                <label className="etiquette" htmlFor="date_emission">Date d'émission</label>
+                <input id="date_emission" name="date_emission" type="date" defaultValue={jour} className="champ w-auto" />
+              </FormulaireAction>
+            </div>
+            <FormulaireAction action={supprimerBrouillon.bind(null, f.id)} libelle="Supprimer le brouillon" variante="danger" confirmation="Supprimer ce brouillon ?">{null}</FormulaireAction>
+          </>
+        ) : (
+          <p className="carte text-sm">Lecture seule.</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="titre">{titre} {f.numero}</h1>
+        <span className={`pastille ${COULEUR_ETAT[etat]}`}>{LIBELLE_ETAT[etat]}</span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn-primaire">PDF / Imprimer</Link>
+          {peutEcrire && (
+            <FormulaireAction action={dupliquerFacture.bind(null, f.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
+          )}
+          {peutEcrire && f.type === "facture" && (
+            <FormulaireAction action={creerAvoir.bind(null, f.id)} libelle="Créer un avoir" variante="normal" confirmation="Créer un avoir (brouillon) sur cette facture ?">{null}</FormulaireAction>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        <div className="carte"><p className="etiquette">Client</p><p>{f.client_snapshot?.nom}</p></div>
+        <div className="carte"><p className="etiquette">Émise le / échéance</p><p>{dateFr(f.date_emission)} → {dateFr(f.date_echeance)}</p></div>
+        <div className="carte"><p className="etiquette">Total TTC</p><p className="text-lg font-semibold">{eur(f.total_ttc)}</p></div>
+        <div className="carte"><p className="etiquette">Reste dû</p><p className="text-lg font-semibold">{f.type === "facture" ? eur(reste) : "—"}</p></div>
+      </div>
+
+      {f.type === "facture" && (
+        <div className="carte space-y-3">
+          <h2 className="font-medium">Encaissements</h2>
+          <table className="tableau">
+            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th className="num">Montant</th><th /></tr></thead>
+            <tbody>
+              {paiements.map((p) => (
+                <tr key={p.id}>
+                  <td>{dateFr(p.date_paiement)}</td>
+                  <td>{MODES[p.mode] ?? p.mode}</td>
+                  <td>{p.reference}</td>
+                  <td className="num">{eur(p.montant)}</td>
+                  <td className="text-right">
+                    {peutEcrire && (
+                      <FormulaireAction action={supprimerPaiement.bind(null, p.id)} libelle="×" variante="normal" confirmation="Supprimer cet encaissement ?">{null}</FormulaireAction>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {paiements.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun encaissement.</td></tr>}
+            </tbody>
+          </table>
+          {peutEcrire && reste > 0 && (
+            <FormulaireAction action={ajouterPaiement.bind(null, f.id)} libelle="Enregistrer l'encaissement">
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div>
+                  <label className="etiquette" htmlFor="date_paiement">Date</label>
+                  <input id="date_paiement" name="date_paiement" type="date" defaultValue={jour} className="champ" />
+                </div>
+                <div>
+                  <label className="etiquette" htmlFor="montant">Montant</label>
+                  <input id="montant" name="montant" inputMode="decimal" defaultValue={reste.toFixed(2)} className="champ" required />
+                </div>
+                <div>
+                  <label className="etiquette" htmlFor="mode">Mode</label>
+                  <select id="mode" name="mode" defaultValue="virement" className="champ">
+                    {Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="etiquette" htmlFor="reference">Référence</label>
+                  <input id="reference" name="reference" className="champ" />
+                </div>
+              </div>
+            </FormulaireAction>
+          )}
+          {etat === "en_retard" && peutEcrire && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-bord pt-3 text-sm">
+              <span className="text-danger">Échue depuis le {dateFr(f.date_echeance)}.</span>
+              {f.derniere_relance && <span className="text-discret">Dernière relance : {dateFr(f.derniere_relance)}.</span>}
+              <a href={lienRelance(f, reste, entreprise.raison_sociale)} className="btn">Relancer par email</a>
+              <FormulaireAction action={marquerRelance.bind(null, f.id)} libelle="Noter la relance" variante="normal">{null}</FormulaireAction>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

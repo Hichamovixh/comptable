@@ -1,0 +1,140 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { executer } from "@/lib/action";
+import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
+import { parserLignes } from "@/lib/calc";
+import type { EtatAction, Nature } from "@/lib/types";
+
+const NATURES: Nature[] = ["services", "biens", "mixte"];
+const MODES = ["virement", "cb", "cheque", "especes", "prelevement", "compensation", "autre"];
+
+function donneesFacture(fd: FormData) {
+  const client_id = texte(fd, "client_id");
+  if (!client_id) throw new Error("Client requis");
+  const nature = (texte(fd, "nature") || "services") as Nature;
+  if (!NATURES.includes(nature)) throw new Error("Nature invalide");
+  return {
+    client_id,
+    nature,
+    objet: texte(fd, "objet"),
+    date_prestation: texte(fd, "date_prestation", 100),
+    date_echeance: dateOuNull(fd, "date_echeance"),
+    notes: texte(fd, "notes", 2000),
+    lignes: parserLignes(fd.get("lignes")),
+  };
+}
+
+async function versFacture(fn: () => Promise<string>): Promise<EtatAction> {
+  let id = "";
+  const res = await executer(async () => {
+    id = await fn();
+  });
+  if (res.erreur) return res;
+  redirect(`/factures/${id}`);
+}
+
+export async function creerFacture(_: EtatAction, fd: FormData): Promise<EtatAction> {
+  return versFacture(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { data, error } = await supabase
+      .from("factures")
+      .insert({ ...donneesFacture(fd), entreprise_id: entreprise.id })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return (data as { id: string }).id;
+  });
+}
+
+export async function modifierFacture(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { error } = await supabase
+      .from("factures")
+      .update(donneesFacture(fd))
+      .eq("id", id)
+      .eq("entreprise_id", entreprise.id)
+      .eq("statut", "brouillon");
+    if (error) throw new Error(error.message);
+  });
+}
+
+export async function emettreFacture(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const date = dateOuNull(fd, "date_emission") ?? new Date().toISOString().slice(0, 10);
+    const { error } = await supabase.rpc("emettre_facture", { p_facture_id: id, p_date: date });
+    if (error) throw new Error(error.message);
+    return { ok: "Facture émise" };
+  });
+}
+
+export async function supprimerBrouillon(id: string): Promise<EtatAction> {
+  const res = await executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { error } = await supabase.from("factures").delete().eq("id", id).eq("entreprise_id", entreprise.id).eq("statut", "brouillon");
+    if (error) throw new Error(error.message);
+  });
+  if (res.erreur) return res;
+  redirect("/factures");
+}
+
+export async function creerAvoir(id: string): Promise<EtatAction> {
+  return versFacture(async () => {
+    const { supabase } = await contexteEcriture();
+    const { data, error } = await supabase.rpc("creer_avoir", { p_facture_id: id });
+    if (error) throw new Error(error.message);
+    return String(data);
+  });
+}
+
+export async function dupliquerFacture(id: string): Promise<EtatAction> {
+  return versFacture(async () => {
+    const { supabase } = await contexteEcriture();
+    const { data, error } = await supabase.rpc("dupliquer_facture", { p_facture_id: id });
+    if (error) throw new Error(error.message);
+    return String(data);
+  });
+}
+
+export async function ajouterPaiement(factureId: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const mode = texte(fd, "mode") || "virement";
+    if (!MODES.includes(mode)) throw new Error("Mode invalide");
+    const montant = nombre(fd, "montant");
+    if (montant <= 0) throw new Error("Montant positif requis");
+    const { error } = await supabase.from("paiements").insert({
+      entreprise_id: entreprise.id,
+      facture_id: factureId,
+      montant,
+      mode,
+      date_paiement: dateOuNull(fd, "date_paiement") ?? new Date().toISOString().slice(0, 10),
+      reference: texte(fd, "reference"),
+    });
+    if (error) throw new Error(error.message);
+    return { ok: "Encaissement enregistré" };
+  });
+}
+
+export async function supprimerPaiement(id: string): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { error } = await supabase.from("paiements").delete().eq("id", id).eq("entreprise_id", entreprise.id);
+    if (error) throw new Error(error.message);
+  });
+}
+
+export async function marquerRelance(id: string): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { error } = await supabase
+      .from("factures")
+      .update({ derniere_relance: new Date().toISOString().slice(0, 10) })
+      .eq("id", id)
+      .eq("entreprise_id", entreprise.id);
+    if (error) throw new Error(error.message);
+    return { ok: "Relance notée" };
+  });
+}
