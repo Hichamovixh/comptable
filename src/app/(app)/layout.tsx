@@ -8,9 +8,11 @@ const LIENS = [
   { href: "/devis", label: "Devis" },
   { href: "/factures", label: "Factures" },
   { href: "/depenses", label: "Dépenses" },
+  { href: "/banque", label: "Banque" },
   { href: "/clients", label: "Clients" },
   { href: "/tva", label: "TVA" },
   { href: "/journal", label: "Comptabilité" },
+  { href: "/etats", label: "Bilan" },
   { href: "/parametres", label: "Paramètres" },
   { href: "/equipe", label: "Équipe" },
 ] as const;

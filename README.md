@@ -17,6 +17,8 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré à l'émission puis **archivé une seule fois** (stockage inaltérable). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
 | Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
 | Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée |
+| **Banque** | Import de relevés CSV (toutes banques FR, UTF-8/Windows-1252, débit/crédit ou montant signé) et OFX, sans doublon au réimport. Rapprochement assisté : suggestions facture (numéro, montant, client) et dépense (montant, fournisseur), rapprochement automatique des cas certains, création de dépense en 1 clic avec catégorie devinée (historique + règles), mouvements divers (apport, TVA, IS, rémunération…), annulation |
+| **États financiers** | Compte de résultat et bilan simplifiés (équilibre contrôlé), navigation par exercice, impression, checklist de clôture (brouillons, banque, justificatifs, impayés > 90 j), comptabilisation de l'IS estimé |
 | Comptabilité | Journal (VE, AC, BQ, OD, AN) généré automatiquement, balance, OD guidées (capital, compte courant, IS, TVA), **export FEC** conforme (18 colonnes, `SIRENFECAAAAMMJJ.txt`) |
 | TVA | Synthèse mensuelle / trimestrielle / annuelle (CA3/CA12), exigibilité encaissements ou débits, suivi franchise |
 | Pilotage | CA, charges, résultat, IS estimé (15 % / 25 %), trésorerie, à encaisser, retards, devis en attente, échéances fiscales |
@@ -28,7 +30,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql` et `0003_banque.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -36,7 +38,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
    npm run dev        # http://localhost:3000
    ```
 
-Vérifications : `npm run typecheck`, `npx eslint`, `npm run build`.
+Vérifications : `npm test` (lecture des relevés, suggestions, états financiers), `npm run typecheck`, `npx eslint`, `npm run build`.
 Factur-X : `npm run test:facturx` (Java 17+ et Maven requis ; télécharge Mustang dans `.outils/`, génère 4 cas — multi-taux avec remise, avoir, franchise + client étranger, 3 pages — et exige 0 erreur).
 Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test`.
 
@@ -49,9 +51,9 @@ Priorité par impact (voir aussi les risques en bas) :
    ✅ Format Factur-X EN 16931 + archivage. Reste : raccordement API à une **plateforme agréée (PA)** partenaire
    (émission, réception, statuts du cycle de vie, e-reporting B2C/international), choix du partenaire à faire.
 2. **Abonnements Stripe** (plans `solo` / `pro` / `cabinet` déjà prévus en base) + blocage en écriture à la fin d'essai.
-3. **Rapprochement bancaire** : import CSV/OFX d'abord, puis agrégateur DSP2 agréé.
-4. **Clôture annuelle** : bilan et compte de résultat simplifiés depuis la balance, aide à la liasse 2065/2033
-   (le dépôt EDI-TDFC passe par un partenaire EDI).
+3. **Rapprochement bancaire** : ✅ import CSV/OFX + rapprochement assisté. Reste : synchronisation automatique via un agrégateur DSP2 agréé.
+4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist et IS. Reste : écritures d'à-nouveaux automatiques,
+   affectation du résultat, amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
 5. Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
 6. OCR des justificatifs, catégorisation automatique, factures récurrentes, multi-devises, export Excel.
 7. Juridique : CGU/CGV, mentions légales, DPA RGPD (sous-traitant), politique de conservation (10 ans pour les pièces comptables).
