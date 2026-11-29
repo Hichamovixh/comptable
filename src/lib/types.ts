@@ -86,6 +86,7 @@ export type Nature = "services" | "biens" | "mixte";
 
 export type Facture = Totaux & {
   id: string;
+  entreprise_id?: string;
   client_id: string;
   type: "facture" | "avoir";
   facture_origine_id: string | null;
@@ -99,6 +100,8 @@ export type Facture = Totaux & {
   objet: string;
   notes: string;
   derniere_relance: string | null;
+  emise_le: string | null;
+  facturx_path?: string | null;
   client_snapshot: Client | null;
   societe_snapshot: Entreprise | null;
 };

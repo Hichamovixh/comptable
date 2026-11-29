@@ -14,6 +14,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
 | Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
 | Factures | Brouillon → émission (numéro continu `FA-AAAA-0001` attribué en base, chronologie contrôlée), document figé, avoirs, duplication, encaissements partiels, retards, relance email pré-rédigée |
+| **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré à l'émission puis **archivé une seule fois** (stockage inaltérable). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
 | Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
 | Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée |
 | Comptabilité | Journal (VE, AC, BQ, OD, AN) généré automatiquement, balance, OD guidées (capital, compte courant, IS, TVA), **export FEC** conforme (18 colonnes, `SIRENFECAAAAMMJJ.txt`) |
@@ -27,7 +28,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter `supabase/migrations/0001_init.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -35,7 +36,8 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
    npm run dev        # http://localhost:3000
    ```
 
-Vérifications : `npx tsc --noEmit`, `npx eslint`, `npm run build`.
+Vérifications : `npm run typecheck`, `npx eslint`, `npm run build`.
+Factur-X : `npm run test:facturx` (Java 17+ et Maven requis ; télécharge Mustang dans `.outils/`, génère 4 cas — multi-taux avec remise, avoir, franchise + client étranger, 3 pages — et exige 0 erreur).
 Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test`.
 
 ## Feuille de route pour la commercialisation
@@ -43,9 +45,9 @@ Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local
 Priorité par impact (voir aussi les risques en bas) :
 
 1. **Facture électronique** — réception obligatoire pour toutes les entreprises depuis le 1er septembre 2026,
-   émission obligatoire pour les PME, TPE et micro-entreprises au 1er septembre 2027. À faire : génération Factur-X
-   (PDF/A-3 + XML CII EN 16931), puis raccordement API à une plateforme agréée (PA) partenaire.
-   Sans ça, l'outil n'est plus vendable aux TPE en 2027.
+   émission obligatoire pour les PME, TPE et micro-entreprises au 1er septembre 2027.
+   ✅ Format Factur-X EN 16931 + archivage. Reste : raccordement API à une **plateforme agréée (PA)** partenaire
+   (émission, réception, statuts du cycle de vie, e-reporting B2C/international), choix du partenaire à faire.
 2. **Abonnements Stripe** (plans `solo` / `pro` / `cabinet` déjà prévus en base) + blocage en écriture à la fin d'essai.
 3. **Rapprochement bancaire** : import CSV/OFX d'abord, puis agrégateur DSP2 agréé.
 4. **Clôture annuelle** : bilan et compte de résultat simplifiés depuis la balance, aide à la liasse 2065/2033
@@ -59,3 +61,4 @@ Priorité par impact (voir aussi les risques en bas) :
 - TVA déductible retenue à la date de paiement (prudent) ; autoliquidation, intracom et immobilisations non gérées automatiquement.
 - Un seul compte bancaire (512000) ; pas d'amortissements automatiques.
 - L'outil prépare les chiffres : il ne dépose pas les déclarations.
+- Factur-X : taux 0 % hors franchise exporté en « exonéré » (catégorie E) ; autoliquidation (AE), intracommunautaire (K) et export (G) à ajouter.

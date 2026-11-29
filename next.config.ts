@@ -9,6 +9,11 @@ const securite = [
 ];
 
 const nextConfig: NextConfig = {
+  // PDFKit lit ses métriques de police et son profil ICC sur disque : pas de bundling
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/api/facturx/[id]": ["./assets/polices/**", "./node_modules/pdfkit/js/data/**"],
+  },
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },
   },

@@ -96,7 +96,11 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         <h1 className="titre">{titre} {f.numero}</h1>
         <span className={`pastille ${COULEUR_ETAT[etat]}`}>{LIBELLE_ETAT[etat]}</span>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn-primaire">PDF / Imprimer</Link>
+          <a href={`/api/facturx/${f.id}?dl=1`} className="btn-primaire" title="PDF/A-3 avec données structurées EN 16931 : le format de la facture électronique">
+            Télécharger (Factur-X)
+          </a>
+          <a href={`/api/facturx/${f.id}?format=xml`} className="btn">XML</a>
+          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn">Imprimer</Link>
           {peutEcrire && (
             <FormulaireAction action={dupliquerFacture.bind(null, f.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
           )}

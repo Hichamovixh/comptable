@@ -1,0 +1,50 @@
+import { dateFr } from "./format";
+import type { Client, Entreprise, Facture } from "./types";
+
+export const LIBELLE_NATURE: Record<string, string> = {
+  services: "Prestation de services",
+  biens: "Livraison de biens",
+  mixte: "Livraison de biens et prestation de services",
+};
+
+export const MENTION_FRANCHISE = "TVA non applicable, art. 293 B du CGI.";
+export const MENTION_ESCOMPTE = "Pas d'escompte pour paiement anticipé.";
+export const MENTION_INDEMNITE =
+  "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).";
+
+export function mentionPenalites(e: Entreprise): string {
+  return `En cas de retard de paiement, pénalités au taux de ${e.taux_penalites}.`;
+}
+
+/** Données figées à l'émission si disponibles, sinon données courantes (brouillon). */
+export function partiesFacture(f: Facture, entreprise: Entreprise, clientCourant: Client) {
+  const emetteur: Entreprise =
+    f.statut === "emise" && f.societe_snapshot ? { ...entreprise, ...f.societe_snapshot } : entreprise;
+  const client: Client = f.statut === "emise" && f.client_snapshot ? f.client_snapshot : clientCourant;
+  return { emetteur, client };
+}
+
+/** Infos d'en-tête et mentions légales de pied de facture (B2B et B2C). */
+export function mentionsFacture(
+  f: Facture,
+  emetteur: Entreprise,
+  client: Client,
+  origine: { numero: string; date_emission: string } | null,
+) {
+  const avoir = f.type === "avoir";
+  const infos: [string, string][] = [];
+  if (!avoir && f.date_echeance) infos.push(["Échéance", dateFr(f.date_echeance)]);
+  infos.push(["Opération", LIBELLE_NATURE[f.nature]]);
+  infos.push(["Date de la prestation", f.date_prestation || dateFr(f.date_emission)]);
+  if (avoir && origine) infos.push(["Facture d'origine", `${origine.numero} du ${dateFr(origine.date_emission)}`]);
+
+  const mentions: string[] = [];
+  if (emetteur.regime_tva === "franchise") mentions.push(MENTION_FRANCHISE);
+  else if (emetteur.tva_sur_debits) mentions.push("Option pour le paiement de la TVA d'après les débits.");
+  mentions.push(
+    avoir ? MENTION_ESCOMPTE : `Paiement à ${emetteur.delai_paiement_jours} jours. ${MENTION_ESCOMPTE}`,
+    mentionPenalites(emetteur),
+  );
+  if (client.est_professionnel) mentions.push(MENTION_INDEMNITE);
+  return { infos, mentions };
+}
