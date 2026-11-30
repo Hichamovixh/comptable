@@ -56,5 +56,5 @@ export async function changerEntreprise(fd: FormData): Promise<void> {
       maxAge: 60 * 60 * 24 * 365,
     });
   }
-  redirect("/");
+  redirect("/tableau-de-bord");
 }

@@ -1,11 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { deconnexion } from "@/app/login/actions";
 import { SelecteurEntreprise } from "@/components/SelecteurEntreprise";
 import { abonnementValide, joursRestants } from "@/lib/abonnement";
 import { contexte } from "@/lib/auth";
 
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
 const LIENS = [
-  { href: "/", label: "Tableau de bord" },
+  { href: "/tableau-de-bord", label: "Tableau de bord" },
   { href: "/devis", label: "Devis" },
   { href: "/factures", label: "Factures" },
   { href: "/depenses", label: "Dépenses" },

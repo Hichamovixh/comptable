@@ -14,11 +14,12 @@ type Invitation = { id: string; email: string; role: string };
 
 export default async function PageEquipe() {
   const { supabase, entreprise, estAdmin, userId } = await contexte();
-  const [{ data: m }, { data: i }] = await Promise.all([
+  const [{ data: m }, { data: i }, { data: places }] = await Promise.all([
     supabase.from("membres").select("user_id, role, email").eq("entreprise_id", entreprise.id).order("created_at"),
     estAdmin
       ? supabase.from("invitations").select("id, email, role").eq("entreprise_id", entreprise.id)
       : Promise.resolve({ data: [] }),
+    supabase.rpc("places_restantes", { p_entreprise: entreprise.id }),
   ]);
   const membres = (m ?? []) as Membre[];
   const invitations = (i ?? []) as Invitation[];
@@ -53,6 +54,12 @@ export default async function PageEquipe() {
           </tbody>
         </table>
       </div>
+      {estAdmin && places === 0 && (
+        <p className="carte text-sm">
+          Offre Solo : un seul utilisateur. Vous pouvez inviter votre expert-comptable (lecture seule) ;
+          pour ajouter des collaborateurs, passez à l'offre Pro depuis <a href="/abonnement" className="text-accent underline">Abonnement</a>.
+        </p>
+      )}
       {estAdmin && (
         <FormulaireAction action={inviter} libelle="Inviter" className="carte">
           <div className="grid gap-3 sm:grid-cols-2">

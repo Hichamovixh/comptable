@@ -37,6 +37,6 @@ export const OFFRES: { code: CodeOffre; nom: string; prixMensuelHT: number; pour
     nom: "Pro",
     prixMensuelHT: 24,
     pour: "TPE avec associés ou collaborateurs",
-    inclus: ["Tout Solo", "Utilisateurs illimités", "Plusieurs entreprises", "Support prioritaire"],
+    inclus: ["Tout Solo", "Utilisateurs illimités (associés, assistants)", "Rôles et droits par utilisateur", "Support prioritaire"],
   },
 ];

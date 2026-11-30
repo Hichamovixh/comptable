@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const ROUTES_PUBLIQUES = ["/login", "/inscription", "/mot-de-passe", "/auth", "/api/stripe/webhook"];
+const ROUTES_PUBLIQUES = ["/", "/legal", "/robots.txt", "/sitemap.xml", "/login", "/inscription", "/mot-de-passe", "/auth", "/api/stripe/webhook"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
   }
   if (connecte && (chemin === "/login" || chemin === "/inscription")) {
     const cible = request.nextUrl.clone();
-    cible.pathname = "/";
+    cible.pathname = "/tableau-de-bord";
     return NextResponse.redirect(cible);
   }
   return response;

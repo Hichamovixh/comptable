@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { MARQUE } from "@/lib/marque";
 
 export const metadata: Metadata = {
-  title: "Compta SASU",
-  description: "Devis, factures, dépenses, TVA et FEC pour une SASU",
-  robots: { index: false, follow: false },
+  title: { default: MARQUE.nom, template: `%s · ${MARQUE.nom}` },
+  description: MARQUE.accroche,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -29,7 +29,7 @@ export async function connexion(_: EtatAction, fd: FormData): Promise<EtatAction
     return { erreur: error.code === "email_not_confirmed" ? "Confirmez votre email (lien reçu)" : "Identifiants invalides" };
   }
   await supabase.rpc("accepter_invitations");
-  redirect("/");
+  redirect("/tableau-de-bord");
 }
 
 export async function inscription(_: EtatAction, fd: FormData): Promise<EtatAction> {

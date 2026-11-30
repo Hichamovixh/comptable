@@ -15,7 +15,10 @@ export default function PageInscription() {
           <input id="password" name="password" type="password" minLength={10} autoComplete="new-password" className="champ mb-3" required />
           <label className="flex items-start gap-2 text-xs text-discret">
             <input type="checkbox" name="cgu" required className="mt-0.5" />
-            J'accepte les conditions d'utilisation et la politique de confidentialité (données hébergées dans l'UE).
+            J'accepte les{" "}
+            <Link href="/legal/conditions" target="_blank" className="text-accent underline">conditions générales</Link> et la{" "}
+            <Link href="/legal/confidentialite" target="_blank" className="text-accent underline">politique de confidentialité</Link>{" "}
+            (données hébergées dans l'UE).
           </label>
         </FormulaireAction>
       </div>

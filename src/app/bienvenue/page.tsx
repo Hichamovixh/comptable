@@ -13,7 +13,7 @@ export default async function PageBienvenue() {
         Saisissez votre SIREN : on récupère raison sociale, adresse, code APE et numéro de TVA depuis l'annuaire officiel.
       </p>
       <FormEntreprise />
-      {Boolean(count) && <p className="mt-3 text-sm"><Link href="/" className="text-accent hover:underline">← Retour</Link></p>}
+      {Boolean(count) && <p className="mt-3 text-sm"><Link href="/tableau-de-bord" className="text-accent hover:underline">← Retour</Link></p>}
     </main>
   );
 }

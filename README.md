@@ -9,6 +9,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 
 | Module | Ce qui est fait |
 |---|---|
+| **Site public** | Page d'accueil (fonctionnalités, tarifs, FAQ), pages légales (mentions, CGU/CGV, confidentialité valant accord de sous-traitance RGPD) en brouillon, robots.txt et sitemap. Espace client sous `/tableau-de-bord` |
 | Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
 | Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
@@ -31,7 +32,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql` et `0005_articles.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql` et `0006_limites_offres.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -57,9 +58,11 @@ Priorité par impact (voir aussi les risques en bas) :
 3. **Rapprochement bancaire** : ✅ import CSV/OFX + rapprochement assisté. Reste : synchronisation automatique via un agrégateur DSP2 agréé.
 4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist et IS. Reste : écritures d'à-nouveaux automatiques,
    affectation du résultat, amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
-5. Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
+5. ✅ Limite d'utilisateurs par offre (Solo : 1 utilisateur + expert-comptable ; Pro : illimité), appliquée en base.
+   Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
 6. OCR des justificatifs, catégorisation automatique, factures récurrentes, multi-devises, export Excel.
-7. Juridique : CGU/CGV, mentions légales, DPA RGPD (sous-traitant), politique de conservation (10 ans pour les pièces comptables).
+7. Juridique : ✅ brouillons en ligne (`/legal/*`). À faire : compléter l'identité de l'éditeur dans `src/lib/marque.ts`
+   et faire valider les textes par un juriste avant ouverture au public.
 
 ### Limites actuelles (à afficher aux clients)
 
