@@ -20,7 +20,7 @@ const entreprise: Entreprise = {
   iban: "FR7630006000011234567890189", bic: "AGRIFRPP", regime_tva: "reel_simplifie", tva_sur_debits: false,
   regime_fiscal: "is", debut_exercice: "2026-01-01", fin_exercice: "2026-12-31", delai_paiement_jours: 30,
   taux_penalites: "3 fois le taux d'intérêt légal", prefixe_devis: "DE", prefixe_facture: "FA",
-  mentions_libres: "", plan: "essai", essai_fin: "2026-12-31",
+  mentions_libres: "", plan: "essai", essai_fin: "2026-12-31", abonnement_statut: "essai", abonnement_fin: null,
 };
 
 const client: Client = {

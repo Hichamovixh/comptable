@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { deconnexion } from "@/app/login/actions";
 import { SelecteurEntreprise } from "@/components/SelecteurEntreprise";
+import { abonnementValide, joursRestants } from "@/lib/abonnement";
 import { contexte } from "@/lib/auth";
 
 const LIENS = [
@@ -19,7 +20,8 @@ const LIENS = [
 
 export default async function LayoutApp({ children }: LayoutProps<"/">) {
   const { entreprise, adhesions, peutEcrire } = await contexte();
-  const joursEssai = Math.ceil((new Date(entreprise.essai_fin).getTime() - Date.now()) / 86_400_000);
+  const joursEssai = joursRestants(entreprise.essai_fin);
+  const valide = abonnementValide(entreprise);
 
   return (
     <div className="min-h-screen">
@@ -32,17 +34,24 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
             </Link>
           ))}
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/abonnement" className="text-sm text-discret hover:text-texte">Abonnement</Link>
             <Link href="/compte" className="text-sm text-discret hover:text-texte">Compte</Link>
             <form action={deconnexion}>
               <button type="submit" className="btn">Déconnexion</button>
             </form>
           </div>
         </nav>
-        {(entreprise.plan === "essai" || !peutEcrire) && (
+        {!valide ? (
+          <div className="border-t border-danger bg-fond px-4 py-1 text-center text-xs text-danger">
+            Abonnement inactif : espace en lecture seule.{" "}
+            <Link href="/abonnement" className="underline">Choisir une offre</Link>
+          </div>
+        ) : (entreprise.abonnement_statut === "essai" || !peutEcrire) && (
           <div className="border-t border-bord bg-fond px-4 py-1 text-center text-xs text-discret">
             {!peutEcrire && "Accès expert-comptable : lecture seule. "}
-            {entreprise.plan === "essai" &&
-              (joursEssai > 0 ? `Essai gratuit : ${joursEssai} jour(s) restant(s).` : "Période d'essai terminée.")}
+            {entreprise.abonnement_statut === "essai" && (
+              <>Essai gratuit : {joursEssai} jour(s) restant(s). <Link href="/abonnement" className="underline">Voir les offres</Link></>
+            )}
           </div>
         )}
       </header>

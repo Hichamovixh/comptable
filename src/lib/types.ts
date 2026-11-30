@@ -21,6 +21,9 @@ export type Entreprise = {
   regime_fiscal: "is" | "ir";
   plan: "essai" | "solo" | "pro" | "cabinet";
   essai_fin: string;
+  abonnement_statut: "essai" | "actif" | "impaye" | "annule";
+  abonnement_fin: string | null;
+  stripe_customer_id?: string | null;
   raison_sociale: string;
   forme_juridique: string;
   capital: number;

@@ -30,7 +30,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql` et `0003_banque.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql` et `0004_abonnements.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -50,7 +50,9 @@ Priorité par impact (voir aussi les risques en bas) :
    émission obligatoire pour les PME, TPE et micro-entreprises au 1er septembre 2027.
    ✅ Format Factur-X EN 16931 + archivage. Reste : raccordement API à une **plateforme agréée (PA)** partenaire
    (émission, réception, statuts du cycle de vie, e-reporting B2C/international), choix du partenaire à faire.
-2. **Abonnements Stripe** (plans `solo` / `pro` / `cabinet` déjà prévus en base) + blocage en écriture à la fin d'essai.
+2. **Abonnements Stripe** : ✅ Checkout, portail client, webhook signé, lecture seule à la fin de l'essai (14 j de grâce en cas d'impayé),
+   appliquée en base via la RLS. À configurer : produits/prix Stripe, endpoint webhook (`/api/stripe/webhook`, événements
+   `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`), portail client activé.
 3. **Rapprochement bancaire** : ✅ import CSV/OFX + rapprochement assisté. Reste : synchronisation automatique via un agrégateur DSP2 agréé.
 4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist et IS. Reste : écritures d'à-nouveaux automatiques,
    affectation du résultat, amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).

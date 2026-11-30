@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const ROUTES_PUBLIQUES = ["/login", "/inscription", "/mot-de-passe", "/auth"];
+const ROUTES_PUBLIQUES = ["/login", "/inscription", "/mot-de-passe", "/auth", "/api/stripe/webhook"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

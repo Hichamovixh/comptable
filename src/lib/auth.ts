@@ -48,7 +48,12 @@ export async function contexteEcriture() {
 }
 
 export function messageErreur(e: unknown): string {
-  if (e && typeof e === "object" && "message" in e && typeof e.message === "string") return e.message;
+  if (e && typeof e === "object" && "message" in e && typeof e.message === "string") {
+    if (/row-level security|Accès refusé/i.test(e.message)) {
+      return "Action impossible : accès en lecture seule ou abonnement inactif (voir Abonnement)";
+    }
+    return e.message;
+  }
   return "Erreur inattendue";
 }
 
