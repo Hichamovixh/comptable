@@ -11,6 +11,7 @@ const LIENS = [
   { href: "/depenses", label: "Dépenses" },
   { href: "/banque", label: "Banque" },
   { href: "/clients", label: "Clients" },
+  { href: "/catalogue", label: "Catalogue" },
   { href: "/tva", label: "TVA" },
   { href: "/journal", label: "Comptabilité" },
   { href: "/etats", label: "Bilan" },

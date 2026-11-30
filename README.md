@@ -12,6 +12,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
 | Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
+| **Saisie rapide** | Client créé directement depuis le devis/la facture (recherche dans l'annuaire officiel par nom ou SIREN), puis réutilisé partout ; catalogue de prestations mémorisé automatiquement (prix, unité, TVA proposés à la frappe) ; « Reprendre le dernier » recopie les lignes de la dernière facture du client ; fiche client avec historique, CA et reste dû |
 | Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
 | Factures | Brouillon → émission (numéro continu `FA-AAAA-0001` attribué en base, chronologie contrôlée), document figé, avoirs, duplication, encaissements partiels, retards, relance email pré-rédigée |
 | **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré à l'émission puis **archivé une seule fois** (stockage inaltérable). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
@@ -30,7 +31,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql` et `0004_abonnements.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql` et `0005_articles.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash

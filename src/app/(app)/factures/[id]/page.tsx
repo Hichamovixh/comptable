@@ -5,7 +5,7 @@ import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
 import { aujourdhui, dateFr, eur } from "@/lib/format";
-import { listerClients } from "@/lib/requetes";
+import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Paiement } from "@/lib/types";
 import {
   ajouterPaiement,
@@ -45,10 +45,11 @@ function lienRelance(f: FactureAvecPaiements, reste: number, raison: string): st
 export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const { id } = await props.params;
   const { supabase, entreprise, peutEcrire } = await contexte();
-  const [{ data }, { data: pData }, clients] = await Promise.all([
+  const [{ data }, { data: pData }, clients, articles] = await Promise.all([
     supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
     supabase.from("paiements").select("*").eq("facture_id", id).order("date_paiement"),
     listerClients(),
+    listerArticles(),
   ]);
   if (!data) notFound();
   const f = data as FactureAvecPaiements;
@@ -70,7 +71,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         )}
         {peutEcrire ? (
           <>
-            <FormFacture action={modifierFacture.bind(null, f.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} facture={f} />
+            <FormFacture action={modifierFacture.bind(null, f.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} articles={articles} facture={f} />
             <div className="carte">
               <h2 className="mb-2 font-medium">Émettre</h2>
               <p className="mb-2 text-sm text-discret">

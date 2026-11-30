@@ -1,6 +1,7 @@
-import { EditeurLignes } from "@/components/EditeurLignes";
+import { ChoixClient } from "@/components/ChoixClient";
+import { DocumentContexte } from "@/components/DocumentContexte";
+import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
-import { SelectClient } from "@/components/SelectClient";
 import { aujourdhui } from "@/lib/format";
 import type { Client, Devis, EtatAction } from "@/lib/types";
 
@@ -8,14 +9,17 @@ type Props = {
   action: (e: EtatAction, fd: FormData) => Promise<EtatAction>;
   clients: Client[];
   franchise: boolean;
+  articles: Article[];
+  clientPreselectionne?: string;
   devis?: Devis;
 };
 
-export function FormDevis({ action, clients, franchise, devis }: Props) {
+export function FormDevis({ action, clients, franchise, devis, articles, clientPreselectionne }: Props) {
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={devis ? "Enregistrer" : "Créer le devis"}>
+      <DocumentContexte initiales={devis?.lignes ?? []} franchise={franchise}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <SelectClient clients={clients} valeur={devis?.client_id} />
+        <ChoixClient clients={clients} valeur={devis?.client_id ?? clientPreselectionne} />
         <div>
           <label className="etiquette" htmlFor="date_devis">Date</label>
           <input id="date_devis" name="date_devis" type="date" defaultValue={devis?.date_devis ?? aujourdhui()} className="champ" />
@@ -38,11 +42,12 @@ export function FormDevis({ action, clients, franchise, devis }: Props) {
         <label className="etiquette" htmlFor="objet">Objet</label>
         <input id="objet" name="objet" defaultValue={devis?.objet ?? ""} className="champ" />
       </div>
-      <EditeurLignes initiales={devis?.lignes ?? []} franchise={franchise} />
+      <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Conditions / notes</label>
         <textarea id="notes" name="notes" rows={2} defaultValue={devis?.notes ?? ""} className="champ" />
       </div>
+      </DocumentContexte>
     </FormulaireAction>
   );
 }

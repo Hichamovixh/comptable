@@ -23,19 +23,21 @@ export default async function PageClients() {
       <div className="carte overflow-x-auto">
         <table className="tableau">
           <thead>
-            <tr><th>Code</th><th>Nom</th><th>SIREN</th><th>Ville</th><th>Email</th></tr>
+            <tr><th>Nom</th><th>Ville</th><th>Email</th><th /></tr>
           </thead>
           <tbody>
             {clients.map((c) => (
               <tr key={c.id}>
-                <td>{c.code}</td>
                 <td><Link className="text-accent hover:underline" href={`/clients/${c.id}`}>{c.nom}</Link></td>
-                <td>{c.siren || "—"}</td>
                 <td>{c.ville}</td>
                 <td>{c.email}</td>
+                <td className="whitespace-nowrap text-right">
+                  <Link className="btn mr-1" href={`/devis/nouveau?client=${c.id}`}>+ Devis</Link>
+                  <Link className="btn" href={`/factures/nouvelle?client=${c.id}`}>+ Facture</Link>
+                </td>
               </tr>
             ))}
-            {clients.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun client.</td></tr>}
+            {clients.length === 0 && <tr><td colSpan={4} className="text-discret">Aucun client : il sera créé automatiquement depuis votre premier devis ou facture.</td></tr>}
           </tbody>
         </table>
       </div>

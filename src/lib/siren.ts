@@ -44,39 +44,49 @@ export function sirenValide(siren: string): boolean {
   return somme % 10 === 0;
 }
 
-/** API publique « Recherche d'entreprises » (data.gouv, sans clé). Null si indisponible. */
-export async function rechercherSiren(siren: string): Promise<InfosEntreprise | null> {
-  if (!/^\d{9}$/.test(siren)) return null;
+type ResultatApi = {
+  siren?: string;
+  nom_complet?: string;
+  nom_raison_sociale?: string;
+  nature_juridique?: string;
+  activite_principale?: string;
+  siege?: { adresse?: string; numero_voie?: string; type_voie?: string; libelle_voie?: string; code_postal?: string; libelle_commune?: string };
+};
+
+function versInfos(r: ResultatApi): InfosEntreprise | null {
+  if (!r.siren || !/^\d{9}$/.test(r.siren)) return null;
+  const voie = [r.siege?.numero_voie, r.siege?.type_voie, r.siege?.libelle_voie].filter(Boolean).join(" ");
+  return {
+    raison_sociale: r.nom_raison_sociale || r.nom_complet || "",
+    siren: r.siren,
+    forme: FORMES[r.nature_juridique ?? ""] ?? "",
+    adresse: voie || (r.siege?.adresse ?? ""),
+    code_postal: r.siege?.code_postal ?? "",
+    ville: r.siege?.libelle_commune ?? "",
+    code_ape: r.activite_principale ?? "",
+    tva_intra: tvaIntra(r.siren),
+  };
+}
+
+/** API publique « Recherche d'entreprises » (data.gouv, sans clé) : par nom ou SIREN. [] si indisponible. */
+export async function rechercherEntreprises(q: string, max = 6): Promise<InfosEntreprise[]> {
+  const requete = q.trim().replace(/\s+/g, " ");
+  if (requete.length < 3) return [];
   try {
     const res = await fetch(
-      `https://recherche-entreprises.api.gouv.fr/search?q=${siren}&page=1&per_page=1`,
+      `https://recherche-entreprises.api.gouv.fr/search?q=${encodeURIComponent(requete)}&page=1&per_page=${max}`,
       { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" }, cache: "no-store" },
     );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      results?: Array<{
-        siren?: string;
-        nom_complet?: string;
-        nom_raison_sociale?: string;
-        nature_juridique?: string;
-        activite_principale?: string;
-        siege?: { adresse?: string; numero_voie?: string; type_voie?: string; libelle_voie?: string; code_postal?: string; libelle_commune?: string };
-      }>;
-    };
-    const r = json.results?.find((x) => x.siren === siren);
-    if (!r) return null;
-    const voie = [r.siege?.numero_voie, r.siege?.type_voie, r.siege?.libelle_voie].filter(Boolean).join(" ");
-    return {
-      raison_sociale: r.nom_raison_sociale || r.nom_complet || "",
-      siren,
-      forme: FORMES[r.nature_juridique ?? ""] ?? "",
-      adresse: voie || (r.siege?.adresse ?? ""),
-      code_postal: r.siege?.code_postal ?? "",
-      ville: r.siege?.libelle_commune ?? "",
-      code_ape: r.activite_principale ?? "",
-      tva_intra: tvaIntra(siren),
-    };
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results?: ResultatApi[] };
+    return (json.results ?? []).map(versInfos).filter((x): x is InfosEntreprise => x !== null);
   } catch {
-    return null;
+    return [];
   }
+}
+
+export async function rechercherSiren(siren: string): Promise<InfosEntreprise | null> {
+  if (!/^\d{9}$/.test(siren)) return null;
+  const r = await rechercherEntreprises(siren, 3);
+  return r.find((x) => x.siren === siren) ?? null;
 }

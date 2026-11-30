@@ -3,16 +3,17 @@ import { notFound } from "next/navigation";
 import { FormDevis } from "@/components/FormDevis";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
-import { listerClients } from "@/lib/requetes";
+import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Devis } from "@/lib/types";
 import { convertirDevis, modifierDevis, supprimerDevis } from "../actions";
 
 export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
   const { id } = await props.params;
   const { supabase, entreprise, peutEcrire } = await contexte();
-  const [{ data }, clients] = await Promise.all([
+  const [{ data }, clients, articles] = await Promise.all([
     supabase.from("devis").select("*").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
     listerClients(),
+    listerArticles(),
   ]);
   if (!data) notFound();
   const d = data as Devis;
@@ -34,7 +35,7 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
         <p className="carte text-sm">{d.facture_id ? "Ce devis a été converti en facture : il n'est plus modifiable." : "Accès en lecture seule."}</p>
       ) : (
         <>
-          <FormDevis action={modifierDevis.bind(null, d.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} devis={d} />
+          <FormDevis action={modifierDevis.bind(null, d.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} articles={articles} devis={d} />
           <FormulaireAction action={supprimerDevis.bind(null, d.id)} libelle="Supprimer le devis" variante="danger" confirmation="Supprimer définitivement ce devis ?">
             {null}
           </FormulaireAction>

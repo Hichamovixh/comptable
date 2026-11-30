@@ -4,18 +4,16 @@ import { redirect } from "next/navigation";
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
+import { memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
 import type { EtatAction, Nature } from "@/lib/types";
 
 const NATURES: Nature[] = ["services", "biens", "mixte"];
 const MODES = ["virement", "cb", "cheque", "especes", "prelevement", "compensation", "autre"];
 
 function donneesFacture(fd: FormData) {
-  const client_id = texte(fd, "client_id");
-  if (!client_id) throw new Error("Client requis");
   const nature = (texte(fd, "nature") || "services") as Nature;
   if (!NATURES.includes(nature)) throw new Error("Nature invalide");
   return {
-    client_id,
     nature,
     objet: texte(fd, "objet"),
     date_prestation: texte(fd, "date_prestation", 100),
@@ -37,12 +35,15 @@ async function versFacture(fn: () => Promise<string>): Promise<EtatAction> {
 export async function creerFacture(_: EtatAction, fd: FormData): Promise<EtatAction> {
   return versFacture(async () => {
     const { supabase, entreprise } = await contexteEcriture();
+    const donnees = donneesFacture(fd);
+    const client_id = await resoudreClient(fd, supabase, entreprise.id);
     const { data, error } = await supabase
       .from("factures")
-      .insert({ ...donneesFacture(fd), entreprise_id: entreprise.id })
+      .insert({ ...donnees, client_id, entreprise_id: entreprise.id })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    await memoriserArticles(supabase, entreprise.id, donnees.lignes);
     return (data as { id: string }).id;
   });
 }
@@ -50,13 +51,16 @@ export async function creerFacture(_: EtatAction, fd: FormData): Promise<EtatAct
 export async function modifierFacture(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {
     const { supabase, entreprise } = await contexteEcriture();
+    const donnees = donneesFacture(fd);
+    const client_id = await resoudreClient(fd, supabase, entreprise.id);
     const { error } = await supabase
       .from("factures")
-      .update(donneesFacture(fd))
+      .update({ ...donnees, client_id })
       .eq("id", id)
       .eq("entreprise_id", entreprise.id)
       .eq("statut", "brouillon");
     if (error) throw new Error(error.message);
+    await memoriserArticles(supabase, entreprise.id, donnees.lignes);
   });
 }
 

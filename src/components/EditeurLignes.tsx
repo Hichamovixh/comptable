@@ -1,37 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useId } from "react";
 import { calculerTotaux } from "@/lib/calc";
 import { eur } from "@/lib/format";
 import { TAUX_TVA, type Ligne, type TauxTva } from "@/lib/types";
+import { useDocument, type LigneEdition } from "./DocumentContexte";
 
-type LigneEdition = { designation: string; quantite: string; unite: string; prix: string; taux: TauxTva };
-
-function versEdition(l: Ligne): LigneEdition {
-  return {
-    designation: l.designation,
-    quantite: String(l.quantite),
-    unite: l.unite,
-    prix: String(l.prix_unitaire_ht),
-    taux: l.taux_tva,
-  };
-}
+export type Article = { designation: string; unite: string; prix_unitaire_ht: number; taux_tva: number };
 
 function nombre(s: string): number {
   const n = Number(s.replace(",", ".").replace(/\s/g, ""));
   return Number.isFinite(n) ? n : 0;
 }
 
-export function EditeurLignes({ initiales, franchise }: { initiales: Ligne[]; franchise: boolean }) {
-  const tauxDefaut: TauxTva = franchise ? 0 : 20;
-  const [lignes, setLignes] = useState<LigneEdition[]>(
-    initiales.length > 0
-      ? initiales.map(versEdition)
-      : [{ designation: "", quantite: "1", unite: "j", prix: "", taux: tauxDefaut }],
-  );
+export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
+  const { lignes, setLignes, nouvelleLigne, franchise } = useDocument();
+  const idListe = useId();
+  const parDesignation = new Map(articles.map((a) => [a.designation.trim().toLowerCase(), a]));
 
   const normalisees: Ligne[] = lignes.map((l) => ({
-    designation: l.designation,
+    designation: l.designation.trim(),
     quantite: nombre(l.quantite),
     unite: l.unite,
     prix_unitaire_ht: nombre(l.prix),
@@ -39,67 +27,91 @@ export function EditeurLignes({ initiales, franchise }: { initiales: Ligne[]; fr
   }));
   const totaux = calculerTotaux(normalisees);
 
-  function maj(i: number, patch: Partial<LigneEdition>) {
-    setLignes((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  function maj(cle: number, patch: Partial<LigneEdition>) {
+    setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, ...patch } : l)));
+  }
+
+  /** Choix d'une prestation du catalogue : complète unité, prix et TVA. */
+  function saisirDesignation(l: LigneEdition, valeur: string) {
+    const a = parDesignation.get(valeur.trim().toLowerCase());
+    if (a && !l.prix) {
+      maj(l.cle, { designation: valeur, unite: a.unite, prix: String(a.prix_unitaire_ht), taux: (franchise ? 0 : a.taux_tva) as TauxTva });
+    } else maj(l.cle, { designation: valeur });
+  }
+
+  function deplacer(i: number, sens: -1 | 1) {
+    setLignes((ls) => {
+      const j = i + sens;
+      if (j < 0 || j >= ls.length) return ls;
+      const copie = [...ls];
+      [copie[i], copie[j]] = [copie[j], copie[i]];
+      return copie;
+    });
   }
 
   return (
     <div className="space-y-2">
       <input type="hidden" name="lignes" value={JSON.stringify(normalisees)} />
+      <datalist id={idListe}>
+        {articles.map((a) => (
+          <option key={a.designation} value={a.designation}>{`${eur(a.prix_unitaire_ht)} / ${a.unite || "unité"}`}</option>
+        ))}
+      </datalist>
+      {articles.length > 0 && (
+        <p className="text-xs text-discret">Tapez les premières lettres : vos prestations déjà facturées sont proposées avec leur prix.</p>
+      )}
       <div className="overflow-x-auto">
-        <table className="tableau min-w-[640px]">
+        <table className="tableau min-w-[680px]">
           <thead>
             <tr>
               <th>Désignation</th>
               <th className="w-20">Qté</th>
               <th className="w-20">Unité</th>
               <th className="w-28">PU HT</th>
-              <th className="w-24">TVA</th>
+              {!franchise && <th className="w-24">TVA</th>}
               <th className="w-28 num">Total HT</th>
-              <th className="w-8" />
+              <th className="w-20" />
             </tr>
           </thead>
           <tbody>
             {lignes.map((l, i) => (
-              <tr key={i}>
+              <tr key={l.cle}>
                 <td>
-                  <textarea
-                    className="champ min-h-9"
-                    rows={1}
+                  <input
+                    className="champ"
+                    list={idListe}
                     value={l.designation}
-                    onChange={(e) => maj(i, { designation: e.target.value })}
+                    onChange={(e) => saisirDesignation(l, e.target.value)}
+                    placeholder="Ex. : Journée de conseil"
+                    aria-label="Désignation"
                     required
                   />
                 </td>
                 <td>
-                  <input className="champ" inputMode="decimal" value={l.quantite} onChange={(e) => maj(i, { quantite: e.target.value })} required />
+                  <input className="champ" inputMode="decimal" value={l.quantite} onChange={(e) => maj(l.cle, { quantite: e.target.value })} aria-label="Quantité" required />
                 </td>
                 <td>
-                  <input className="champ" value={l.unite} onChange={(e) => maj(i, { unite: e.target.value })} />
+                  <input className="champ" value={l.unite} onChange={(e) => maj(l.cle, { unite: e.target.value })} placeholder="j, h, u…" aria-label="Unité" />
                 </td>
                 <td>
-                  <input className="champ" inputMode="decimal" value={l.prix} onChange={(e) => maj(i, { prix: e.target.value })} required />
+                  <input className="champ" inputMode="decimal" value={l.prix} onChange={(e) => maj(l.cle, { prix: e.target.value })} aria-label="Prix unitaire HT" required />
                 </td>
-                <td>
-                  <select
-                    className="champ"
-                    value={franchise ? 0 : l.taux}
-                    disabled={franchise}
-                    onChange={(e) => maj(i, { taux: Number(e.target.value) as TauxTva })}
-                  >
-                    {TAUX_TVA.map((t) => (
-                      <option key={t} value={t}>{t} %</option>
-                    ))}
-                  </select>
-                </td>
+                {!franchise && (
+                  <td>
+                    <select className="champ" value={l.taux} onChange={(e) => maj(l.cle, { taux: Number(e.target.value) as TauxTva })} aria-label="TVA">
+                      {TAUX_TVA.map((t) => <option key={t} value={t}>{t} %</option>)}
+                    </select>
+                  </td>
+                )}
                 <td className="num pt-3">{eur(nombre(l.quantite) * nombre(l.prix))}</td>
-                <td>
+                <td className="whitespace-nowrap">
+                  <button type="button" className="btn px-1.5" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(i, -1)}>↑</button>
                   <button
                     type="button"
-                    className="btn px-2"
+                    className="btn ml-1 px-1.5"
                     aria-label="Supprimer la ligne"
                     disabled={lignes.length === 1}
-                    onClick={() => setLignes((ls) => ls.filter((_, j) => j !== i))}
+                    onClick={() => setLignes((ls) => ls.filter((x) => x.cle !== l.cle))}
                   >
                     ×
                   </button>
@@ -110,11 +122,7 @@ export function EditeurLignes({ initiales, franchise }: { initiales: Ligne[]; fr
         </table>
       </div>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setLignes((ls) => [...ls, { designation: "", quantite: "1", unite: "j", prix: "", taux: tauxDefaut }])}
-        >
+        <button type="button" className="btn" onClick={() => setLignes((ls) => [...ls, nouvelleLigne()])}>
           + Ajouter une ligne
         </button>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
@@ -126,7 +134,7 @@ export function EditeurLignes({ initiales, franchise }: { initiales: Ligne[]; fr
               <dd className="num">{eur(v.tva)}</dd>
             </div>
           ))}
-          <dt className="font-semibold">Total TTC</dt>
+          <dt className="font-semibold">{franchise ? "Total" : "Total TTC"}</dt>
           <dd className="num font-semibold">{eur(totaux.total_ttc)}</dd>
         </dl>
       </div>

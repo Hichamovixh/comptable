@@ -1,20 +1,24 @@
-import { EditeurLignes } from "@/components/EditeurLignes";
+import { ChoixClient } from "@/components/ChoixClient";
+import { DocumentContexte } from "@/components/DocumentContexte";
+import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
-import { SelectClient } from "@/components/SelectClient";
 import type { Client, EtatAction, Facture } from "@/lib/types";
 
 type Props = {
   action: (e: EtatAction, fd: FormData) => Promise<EtatAction>;
   clients: Client[];
   franchise: boolean;
+  articles: Article[];
+  clientPreselectionne?: string;
   facture?: Facture;
 };
 
-export function FormFacture({ action, clients, franchise, facture }: Props) {
+export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne }: Props) {
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={facture ? "Enregistrer le brouillon" : "Créer le brouillon"}>
+      <DocumentContexte initiales={facture?.lignes ?? []} franchise={franchise}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <SelectClient clients={clients} valeur={facture?.client_id} />
+        <ChoixClient clients={clients} valeur={facture?.client_id ?? clientPreselectionne} />
         <div>
           <label className="etiquette" htmlFor="nature">Nature de l'opération</label>
           <select id="nature" name="nature" defaultValue={facture?.nature ?? "services"} className="champ">
@@ -36,11 +40,12 @@ export function FormFacture({ action, clients, franchise, facture }: Props) {
         <label className="etiquette" htmlFor="objet">Objet</label>
         <input id="objet" name="objet" defaultValue={facture?.objet ?? ""} className="champ" />
       </div>
-      <EditeurLignes initiales={facture?.lignes ?? []} franchise={franchise} />
+      <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Notes</label>
         <textarea id="notes" name="notes" rows={2} defaultValue={facture?.notes ?? ""} className="champ" />
       </div>
+      </DocumentContexte>
     </FormulaireAction>
   );
 }
