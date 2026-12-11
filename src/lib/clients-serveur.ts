@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { texte } from "./auth";
+import { codePays } from "./facturx/cii";
+import { regimeSuggere } from "./tva-internationale";
 import type { Ligne } from "./types";
 
 export const NOUVEAU_CLIENT = "__nouveau";
@@ -30,6 +32,7 @@ export async function resoudreClient(fd: FormData, supabase: SupabaseClient, ent
       nom,
       siren,
       est_professionnel: fd.get("nc_particulier") !== "on",
+      regime_tva: regimeSuggere(codePays(texte(fd, "nc_pays") || "France"), fd.get("nc_particulier") !== "on", texte(fd, "nature") === "biens" ? "biens" : "services"),
       tva_intra: texte(fd, "nc_tva_intra").replace(/\s/g, "").toUpperCase(),
       adresse: texte(fd, "nc_adresse"),
       code_postal: texte(fd, "nc_code_postal"),
@@ -46,4 +49,11 @@ export async function resoudreClient(fd: FormData, supabase: SupabaseClient, ent
 /** Ajoute les lignes au catalogue (sans bloquer l'enregistrement en cas d'échec). */
 export async function memoriserArticles(supabase: SupabaseClient, entrepriseId: string, lignes: Ligne[]): Promise<void> {
   await supabase.rpc("memoriser_articles", { p_entreprise: entrepriseId, p_lignes: lignes });
+}
+
+/** Hors régime français (UE autoliquidation, intracommunautaire, export) : lignes forcées à 0 % de TVA. */
+export async function appliquerRegimeClient(supabase: SupabaseClient, clientId: string, lignes: Ligne[]): Promise<Ligne[]> {
+  const { data } = await supabase.from("clients").select("regime_tva").eq("id", clientId).maybeSingle();
+  const regime = (data as { regime_tva?: string } | null)?.regime_tva ?? "france";
+  return regime === "france" ? lignes : lignes.map((l) => ({ ...l, taux_tva: 0 }));
 }

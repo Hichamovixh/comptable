@@ -1,3 +1,4 @@
+import { LIBELLE_REGIME, type RegimeClient } from "@/lib/tva-internationale";
 import type { Client } from "@/lib/types";
 
 export function ChampsClient({ c }: { c?: Client }) {
@@ -26,6 +27,13 @@ export function ChampsClient({ c }: { c?: Client }) {
           />
         </div>
       ))}
+      <div className="sm:col-span-2">
+        <label className="etiquette" htmlFor="regime_tva">Régime de TVA (selon le pays)</label>
+        <select id="regime_tva" name="regime_tva" defaultValue={c?.regime_tva ?? ""} className="champ">
+          <option value="">Automatique d'après le pays</option>
+          {(Object.keys(LIBELLE_REGIME) as RegimeClient[]).map((r) => <option key={r} value={r}>{LIBELLE_REGIME[r]}</option>)}
+        </select>
+      </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="est_professionnel" defaultChecked={c?.est_professionnel ?? true} />
         Client professionnel

@@ -95,6 +95,24 @@ const cas: { nom: string; f: Facture; e: Entreprise; c: Client; origine?: { nume
       { designation: "Déduction acompte FA-2026-0005 du 20/11/2026 (TVA 20 %)", quantite: 1, unite: "", prix_unitaire_ht: -1500, taux_tva: 20 },
     ], { numero: "FA-2026-0006" }),
   },
+  {
+    nom: "07-services-ue-autoliquidation",
+    e: entreprise,
+    c: { ...client, nom: "Brussels Consulting SRL", siren: "", tva_intra: "BE0123456749", pays: "Belgique", code_postal: "1000", ville: "Bruxelles", regime_tva: "ue_services" },
+    f: facture([{ designation: "Audit Microsoft 365", quantite: 3, unite: "j", prix_unitaire_ht: 700, taux_tva: 0 }], { numero: "FA-2026-0007" }),
+  },
+  {
+    nom: "08-biens-ue-intracom",
+    e: entreprise,
+    c: { ...client, nom: "Berlin IT GmbH", siren: "", tva_intra: "DE136695976", pays: "Allemagne", code_postal: "10115", ville: "Berlin", regime_tva: "ue_biens" },
+    f: facture([{ designation: "Routeur configuré", quantite: 2, unite: "u", prix_unitaire_ht: 450, taux_tva: 0 }], { numero: "FA-2026-0008", nature: "biens" }),
+  },
+  {
+    nom: "09-export-hors-ue",
+    e: entreprise,
+    c: { ...client, nom: "Geneva Tech SA", siren: "", tva_intra: "", pays: "Suisse", code_postal: "1201", ville: "Genève", regime_tva: "hors_ue" },
+    f: facture([{ designation: "Développement application", quantite: 5, unite: "j", prix_unitaire_ht: 600, taux_tva: 0 }], { numero: "FA-2026-0009" }),
+  },
 ];
 
 (async () => {

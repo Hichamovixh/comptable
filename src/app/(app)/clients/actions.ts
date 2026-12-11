@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { executer } from "@/lib/action";
 import { contexteEcriture, texte } from "@/lib/auth";
+import { codePays } from "@/lib/facturx/cii";
+import { regimeSuggere, type RegimeClient } from "@/lib/tva-internationale";
 import type { EtatAction } from "@/lib/types";
 
 function donneesClient(fd: FormData) {
@@ -10,15 +12,20 @@ function donneesClient(fd: FormData) {
   if (!nom) throw new Error("Nom requis");
   const siren = texte(fd, "siren").replace(/\s/g, "");
   if (siren && !/^\d{9}$/.test(siren)) throw new Error("SIREN : 9 chiffres ou vide");
+  const pays = texte(fd, "pays") || "France";
+  const professionnel = fd.get("est_professionnel") === "on";
+  const choix = texte(fd, "regime_tva") as RegimeClient | "";
+  const regime_tva: RegimeClient = ["france", "ue_services", "ue_biens", "hors_ue"].includes(choix) ? (choix as RegimeClient) : regimeSuggere(codePays(pays), professionnel);
   return {
     nom,
-    est_professionnel: fd.get("est_professionnel") === "on",
+    regime_tva,
+    est_professionnel: professionnel,
     siren,
     tva_intra: texte(fd, "tva_intra").replace(/\s/g, "").toUpperCase(),
     adresse: texte(fd, "adresse"),
     code_postal: texte(fd, "code_postal"),
     ville: texte(fd, "ville"),
-    pays: texte(fd, "pays") || "France",
+    pays,
     email: texte(fd, "email"),
     telephone: texte(fd, "telephone"),
   };

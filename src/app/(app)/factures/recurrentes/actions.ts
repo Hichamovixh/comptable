@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
-import { memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
+import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
 import type { EtatAction } from "@/lib/types";
 
 const FREQUENCES = ["mensuel", "trimestriel", "annuel"];
@@ -42,6 +42,7 @@ export async function creerModele(_: EtatAction, fd: FormData): Promise<EtatActi
     const { supabase, entreprise } = await contexteEcriture();
     const donnees = donneesModele(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
+    donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
     const { data, error } = await supabase
       .from("modeles_recurrents")
       .insert({ ...donnees, client_id, entreprise_id: entreprise.id })
@@ -60,6 +61,7 @@ export async function modifierModele(id: string, _: EtatAction, fd: FormData): P
     const { supabase, entreprise } = await contexteEcriture();
     const donnees = donneesModele(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
+    donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
     const { error } = await supabase
       .from("modeles_recurrents")
       .update({ ...donnees, client_id, derniere_erreur: null })

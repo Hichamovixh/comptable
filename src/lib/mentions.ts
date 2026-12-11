@@ -1,4 +1,5 @@
 import { ajouterJours, dateFr } from "./format";
+import { mentionRegime } from "./tva-internationale";
 import type { Client, Devis, Entreprise, Facture } from "./types";
 
 export const LIBELLE_NATURE: Record<string, string> = {
@@ -39,6 +40,8 @@ export function mentionsFacture(
   if (avoir && origine) infos.push(["Facture d'origine", `${origine.numero} du ${dateFr(origine.date_emission)}`]);
 
   const mentions: string[] = [];
+  const international = emetteur.regime_tva !== "franchise" ? mentionRegime(client.regime_tva ?? "france", f.nature) : null;
+  if (international) mentions.push(international);
   if (emetteur.regime_tva === "franchise") mentions.push(MENTION_FRANCHISE);
   else if (emetteur.tva_sur_debits) mentions.push("Option pour le paiement de la TVA d'après les débits.");
   mentions.push(

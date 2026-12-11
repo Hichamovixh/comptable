@@ -4,6 +4,7 @@ import { useId } from "react";
 import { calculerTotaux } from "@/lib/calc";
 import { eur } from "@/lib/format";
 import { TAUX_TVA, type Ligne, type TauxTva } from "@/lib/types";
+import { LIBELLE_REGIME, type RegimeClient } from "@/lib/tva-internationale";
 import { useDocument, type LigneEdition } from "./DocumentContexte";
 
 export type Article = { designation: string; unite: string; prix_unitaire_ht: number; taux_tva: number };
@@ -14,7 +15,9 @@ function nombre(s: string): number {
 }
 
 export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
-  const { lignes, setLignes, nouvelleLigne, franchise } = useDocument();
+  const { lignes, setLignes, nouvelleLigne, franchise: enFranchise, regime } = useDocument();
+  const horsFrance = regime !== "france";
+  const franchise = enFranchise || horsFrance; // TVA à 0 % imposée
   const idListe = useId();
   const parDesignation = new Map(articles.map((a) => [a.designation.trim().toLowerCase(), a]));
 
@@ -35,7 +38,7 @@ export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
   function saisirDesignation(l: LigneEdition, valeur: string) {
     const a = parDesignation.get(valeur.trim().toLowerCase());
     if (a && !l.prix) {
-      maj(l.cle, { designation: valeur, unite: a.unite, prix: String(a.prix_unitaire_ht), taux: (franchise ? 0 : a.taux_tva) as TauxTva });
+      maj(l.cle, { designation: valeur, unite: a.unite, prix: String(a.prix_unitaire_ht), taux: (enFranchise ? 0 : a.taux_tva) as TauxTva });
     } else maj(l.cle, { designation: valeur });
   }
 
@@ -57,6 +60,12 @@ export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
           <option key={a.designation} value={a.designation}>{`${eur(a.prix_unitaire_ht)} / ${a.unite || "unité"}`}</option>
         ))}
       </datalist>
+      {horsFrance && !enFranchise && (
+        <p className="rounded-md border border-accent/40 p-2 text-xs">
+          {LIBELLE_REGIME[regime as RegimeClient]} : TVA à 0 % et mention légale ajoutée automatiquement sur la facture.
+          {regime.startsWith("ue_") && " Pensez à la déclaration européenne (DES / état récapitulatif) et vérifiez le n° de TVA du client."}
+        </p>
+      )}
       {articles.length > 0 && (
         <p className="text-xs text-discret">Tapez les premières lettres : vos prestations déjà facturées sont proposées avec leur prix.</p>
       )}

@@ -10,7 +10,7 @@ sans eux, l'application fonctionne (pas de paiement d'abonnement, envois via la 
 
 1. https://supabase.com → **New project**. Région : **Paris (eu-west-3)** ou **Frankfurt (eu-central-1)**. Notez le mot de passe de la base.
 2. **SQL Editor** → **New query** → collez puis exécutez, **un par un et dans l'ordre**, les fichiers de `supabase/migrations/` :
-   `0001_init.sql`, `0002_facturx.sql`, … jusqu'à `0013_immobilisations.sql`. Chaque exécution doit afficher « Success ».
+   `0001_init.sql`, `0002_facturx.sql`, … jusqu'à `0014_tva_internationale.sql`. Chaque exécution doit afficher « Success ».
    En cas d'erreur, arrêtez-vous et envoyez le message.
 3. **Project Settings → API Keys** : notez l'URL du projet, la clé **publishable** (`sb_publishable_…`) et la clé **secret** (`sb_secret_…`).
 4. **Authentication → Sign In / Providers → Email** : laissez **Confirm email** activé.

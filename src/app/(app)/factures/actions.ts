@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
-import { memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
+import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
 import type { EtatAction, Nature } from "@/lib/types";
 
 const NATURES: Nature[] = ["services", "biens", "mixte"];
@@ -37,6 +37,7 @@ export async function creerFacture(_: EtatAction, fd: FormData): Promise<EtatAct
     const { supabase, entreprise } = await contexteEcriture();
     const donnees = donneesFacture(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
+    donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
     const { data, error } = await supabase
       .from("factures")
       .insert({ ...donnees, client_id, entreprise_id: entreprise.id })
@@ -53,6 +54,7 @@ export async function modifierFacture(id: string, _: EtatAction, fd: FormData): 
     const { supabase, entreprise } = await contexteEcriture();
     const donnees = donneesFacture(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
+    donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
     const { error } = await supabase
       .from("factures")
       .update({ ...donnees, client_id })

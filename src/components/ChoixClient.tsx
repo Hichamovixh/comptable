@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { chercherAnnuaire, reprendreLignes } from "@/app/(app)/documents/actions";
 import type { InfosEntreprise } from "@/lib/siren";
 import type { Client } from "@/lib/types";
@@ -11,7 +11,7 @@ const VIDE = { nom: "", siren: "", tva_intra: "", adresse: "", code_postal: "", 
 type Champs = typeof VIDE;
 
 export function ChoixClient({ clients, valeur }: { clients: Client[]; valeur?: string }) {
-  const { remplacer } = useDocument();
+  const { remplacer, setRegime } = useDocument();
   const [choix, setChoix] = useState<string>(valeur ?? (clients.length ? "" : NOUVEAU));
   const [champs, setChamps] = useState<Champs>(VIDE);
   const [particulier, setParticulier] = useState(false);
@@ -21,6 +21,9 @@ export function ChoixClient({ clients, valeur }: { clients: Client[]; valeur?: s
   const [enCours, demarrer] = useTransition();
 
   const client = clients.find((c) => c.id === choix);
+  useEffect(() => {
+    setRegime(client?.regime_tva ?? "france");
+  }, [client, setRegime]);
 
   function chercher() {
     setMessage("");

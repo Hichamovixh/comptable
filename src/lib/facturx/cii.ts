@@ -2,6 +2,7 @@
  * Génération du XML Factur-X (UN/CEFACT CII D16B), profil EN 16931 (« COMFORT »).
  * Module pur (sans dépendance serveur) : testable hors Next.js.
  */
+import { categorieRegime, type RegimeClient } from "../tva-internationale";
 import { MENTION_ESCOMPTE, MENTION_FRANCHISE, MENTION_INDEMNITE, mentionPenalites } from "../mentions";
 import type { Client, Entreprise, Facture, Ligne } from "../types";
 
@@ -49,10 +50,12 @@ const qte = (n: number) => String(Math.round(Number(n) * 10000) / 10000);
 const date102 = (d: string) => d.slice(0, 10).replaceAll("-", "");
 const taux = (n: number) => String(Number(n));
 
-type Categorie = { code: "S" | "E"; motif?: string };
+type Categorie = { code: "S" | "E" | "AE" | "K" | "G"; motif?: string; vatex?: string };
 
-function categorieTva(tauxTva: number, e: Entreprise): Categorie {
-  if (e.regime_tva === "franchise") return { code: "E", motif: MENTION_FRANCHISE };
+function categorieTva(tauxTva: number, e: Entreprise, regime: RegimeClient = "france"): Categorie {
+  if (e.regime_tva === "franchise") return { code: "E", motif: MENTION_FRANCHISE, vatex: "VATEX-FR-FRANCHISE" };
+  const international = categorieRegime(regime);
+  if (international) return international;
   if (tauxTva > 0) return { code: "S" };
   return { code: "E", motif: "Exonération de TVA" };
 }
@@ -107,11 +110,12 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
   }
   if (f.lignes.length === 0) throw new Error("Factur-X : facture sans ligne");
   const avoir = f.type === "avoir";
+  const regime: RegimeClient = c.regime_tva ?? "france";
 
   // Lignes
   const lignes = f.lignes.map((l, i) => {
     const n = normaliserLigne(l);
-    const cat = categorieTva(Number(l.taux_tva), e);
+    const cat = categorieTva(Number(l.taux_tva), e, regime);
     return [
       "<ram:IncludedSupplyChainTradeLineItem>",
       `<ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>`,
@@ -133,7 +137,7 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
   // Ventilation par catégorie et taux (recalculée depuis les lignes : identique au calcul SQL)
   const groupes = new Map<string, { cat: Categorie; taux: number; base: number }>();
   for (const l of f.lignes) {
-    const cat = categorieTva(Number(l.taux_tva), e);
+    const cat = categorieTva(Number(l.taux_tva), e, regime);
     const t = cat.code === "S" ? Number(l.taux_tva) : 0;
     const cle = `${cat.code}|${t}`;
     const g = groupes.get(cle) ?? { cat, taux: t, base: 0 };
@@ -150,6 +154,7 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
       g.cat.motif ? `<ram:ExemptionReason>${echap(g.cat.motif)}</ram:ExemptionReason>` : "",
       `<ram:BasisAmount>${montant(g.base)}</ram:BasisAmount>`,
       `<ram:CategoryCode>${g.cat.code}</ram:CategoryCode>`,
+      g.cat.vatex ? `<ram:ExemptionReasonCode>${g.cat.vatex}</ram:ExemptionReasonCode>` : "",
       g.cat.code === "S" ? `<ram:DueDateTypeCode>${dueDate}</ram:DueDateTypeCode>` : "",
       `<ram:RateApplicablePercent>${taux(g.taux)}</ram:RateApplicablePercent>`,
       "</ram:ApplicableTradeTax>",
@@ -205,7 +210,11 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
     }),
     "</ram:ApplicableHeaderTradeAgreement>",
     // BT-72 : date de livraison/prestation (date ISO saisie, sinon date d'émission)
-    `<ram:ApplicableHeaderTradeDelivery><ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeString format="102">${date102(
+    `<ram:ApplicableHeaderTradeDelivery>${
+      regime === "ue_biens"
+        ? `<ram:ShipToTradeParty><ram:Name>${echap(c.nom)}</ram:Name><ram:PostalTradeAddress>${c.code_postal ? `<ram:PostcodeCode>${echap(c.code_postal)}</ram:PostcodeCode>` : ""}${c.adresse ? `<ram:LineOne>${echap(c.adresse)}</ram:LineOne>` : ""}${c.ville ? `<ram:CityName>${echap(c.ville)}</ram:CityName>` : ""}<ram:CountryID>${codePays(c.pays)}</ram:CountryID></ram:PostalTradeAddress></ram:ShipToTradeParty>`
+        : ""
+    }<ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeString format="102">${date102(
       /^\d{4}-\d{2}-\d{2}$/.test(f.date_prestation) ? f.date_prestation : f.date_emission,
     )}</udt:DateTimeString></ram:OccurrenceDateTime></ram:ActualDeliverySupplyChainEvent></ram:ApplicableHeaderTradeDelivery>`,
     "<ram:ApplicableHeaderTradeSettlement>",

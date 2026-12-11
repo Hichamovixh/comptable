@@ -52,6 +52,7 @@ export type Entreprise = {
 export type Client = {
   id: string;
   telephone: string;
+  regime_tva?: "france" | "ue_services" | "ue_biens" | "hors_ue";
   code: string;
   nom: string;
   est_professionnel: boolean;

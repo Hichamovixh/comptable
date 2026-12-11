@@ -11,6 +11,9 @@ type Valeur = {
   remplacer: (l: Ligne[]) => void;
   nouvelleLigne: () => LigneEdition;
   franchise: boolean;
+  /** Régime TVA du client choisi : hors « france », TVA forcée à 0 % avec mention légale. */
+  regime: string;
+  setRegime: (r: string) => void;
 };
 
 const Contexte = createContext<Valeur | null>(null);
@@ -25,7 +28,8 @@ export function DocumentContexte({ initiales, franchise, children }: { initiales
   const nouvelleLigne = (): LigneEdition => ({ cle: ++compteur, designation: "", quantite: "1", unite: "", prix: "", taux: franchise ? 0 : 20 });
   const [lignes, setLignes] = useState<LigneEdition[]>(() => (initiales.length ? initiales.map(versEdition) : [nouvelleLigne()]));
   const remplacer = (l: Ligne[]) => setLignes(l.length ? l.map(versEdition) : [nouvelleLigne()]);
-  return <Contexte value={{ lignes, setLignes, remplacer, nouvelleLigne, franchise }}>{children}</Contexte>;
+  const [regime, setRegime] = useState("france");
+  return <Contexte value={{ lignes, setLignes, remplacer, nouvelleLigne, franchise, regime, setRegime }}>{children}</Contexte>;
 }
 
 export function useDocument(): Valeur {
