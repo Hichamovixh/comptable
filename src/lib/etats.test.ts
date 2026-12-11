@@ -55,3 +55,19 @@ test("bilan équilibré, résultat antérieur isolé, reclassements", () => {
   assert.equal(p["Dettes fiscales et sociales"], 215);
   assert.equal(p["Autres dettes (associés, clients créditeurs…)"], 7);
 });
+
+test("après affectation : résultat antérieur soldé vers réserves, dividendes et report", () => {
+  // exercice suivant : affectation des 300 € antérieurs (réserve 15, dividendes 200, report 85)
+  const affectation: Solde[] = [
+    { compte_num: "120000", debit: 300, credit: 0 },
+    { compte_num: "106100", debit: 0, credit: 15 },
+    { compte_num: "457000", debit: 0, credit: 200 },
+    { compte_num: "110000", debit: 0, credit: 85 },
+  ];
+  const b = bilan([...cumul, ...affectation], exercice);
+  const p = Object.fromEntries(b.passif.map((r) => [r.libelle, r.montant]));
+  assert.ok(b.equilibre);
+  assert.equal(p["Résultats antérieurs non affectés"], 0);
+  assert.equal(p["Réserves et report à nouveau"], 100);
+  assert.equal(p["Autres dettes (associés, clients créditeurs…)"], 207);
+});

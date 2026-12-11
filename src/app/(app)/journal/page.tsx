@@ -15,6 +15,7 @@ const MODELES: { label: string; journal: string; debit: string; credit: string }
   { label: "Paiement de la TVA due", journal: "BQ", debit: "445710", credit: "512000" },
   { label: "Paiement IS", journal: "BQ", debit: "444000", credit: "512000" },
   { label: "Constatation IS de l'exercice", journal: "OD", debit: "695000", credit: "444000" },
+  { label: "Paiement des dividendes votés", journal: "BQ", debit: "457000", credit: "512000" },
   { label: "Frais bancaires", journal: "BQ", debit: "627000", credit: "512000" },
   { label: "Intérêts reçus", journal: "BQ", debit: "512000", credit: "768000" },
 ];

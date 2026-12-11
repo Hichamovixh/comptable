@@ -66,6 +66,18 @@ export async function GET(request: NextRequest) {
     if (!data || data.length < 1000) break;
   }
 
+  // À-nouveaux : soldes d'ouverture au premier jour de la période (comptes de bilan + résultat antérieur en 120000)
+  const { data: ouverture, error: eAn } = await supabase.rpc("soldes_ouverture", { p_entreprise: entrepriseId, p_date: debut });
+  if (eAn) return new NextResponse(eAn.message, { status: 500 });
+  const lignesAN = ((ouverture ?? []) as { compte_num: string; debit: number; credit: number }[]).map((o) =>
+    [
+      "AN", "À-nouveaux", "AN000001", date(debut), o.compte_num,
+      lib.get(o.compte_num) ?? (o.compte_num === "120000" ? "Résultat en attente d'affectation" : o.compte_num),
+      "", "", `AN-${debut.slice(0, 4)}`, date(debut), "Reprise des soldes à l'ouverture",
+      montant(o.debit), montant(o.credit), "", "", date(debut), "", "",
+    ].map(champ).join("\t"),
+  );
+
   // Numérotation continue par journal, une pièce = un numéro
   const compteurs = new Map<string, number>();
   const numeros = new Map<string, string>();
@@ -84,7 +96,7 @@ export async function GET(request: NextRequest) {
     ].map(champ).join("\t");
   });
 
-  const contenu = [COLONNES.join("\t"), ...lignes].join("\r\n") + "\r\n";
+  const contenu = [COLONNES.join("\t"), ...lignesAN, ...lignes].join("\r\n") + "\r\n";
   const siren = (ent as { siren: string } | null)?.siren ?? "000000000";
   return new NextResponse(new Uint8Array(Buffer.from(contenu, "latin1")), {
     headers: {

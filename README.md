@@ -25,6 +25,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
 | Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée |
 | **Banque** | Import de relevés CSV (toutes banques FR, UTF-8/Windows-1252, débit/crédit ou montant signé) et OFX, sans doublon au réimport. Rapprochement assisté : suggestions facture (numéro, montant, client) et dépense (montant, fournisseur), rapprochement automatique des cas certains, création de dépense en 1 clic avec catégorie devinée (historique + règles), mouvements divers (apport, TVA, IS, rémunération…), annulation |
+| **Clôture d'exercice** | Clôture par un administrateur (exercice terminé, exercices consécutifs) : résultat figé, **période verrouillée en base** (factures, encaissements, dépenses, OD ; ajout de justificatif toujours possible), à-nouveaux calculés et repris dans le FEC de l'exercice suivant, affectation du résultat (réserve légale proposée à 5 % jusqu'à 10 % du capital, dividendes, report à nouveau), réouverture avant affectation |
 | **États financiers** | Compte de résultat et bilan simplifiés (équilibre contrôlé), navigation par exercice, impression, checklist de clôture (brouillons, banque, justificatifs, impayés > 90 j), comptabilisation de l'IS estimé |
 | Comptabilité | Journal (VE, AC, BQ, OD, AN) généré automatiquement, balance, OD guidées (capital, compte courant, IS, TVA), **export FEC** conforme (18 colonnes, `SIRENFECAAAAMMJJ.txt`) |
 | TVA | Synthèse mensuelle / trimestrielle / annuelle (CA3/CA12), exigibilité encaissements ou débits, suivi franchise |
@@ -39,7 +40,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md).
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql` et `0009_pilotage.sql` (ou `supabase db push`, dans l'ordre des numéros).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql` et `0010_cloture.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -77,8 +78,8 @@ Priorité par impact (voir aussi les risques en bas) :
    appliquée en base via la RLS. À configurer : produits/prix Stripe, endpoint webhook (`/api/stripe/webhook`, événements
    `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`), portail client activé.
 3. **Rapprochement bancaire** : ✅ import CSV/OFX + rapprochement assisté. Reste : synchronisation automatique via un agrégateur DSP2 agréé.
-4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist et IS. Reste : écritures d'à-nouveaux automatiques,
-   affectation du résultat, amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
+4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist, IS, clôture verrouillée, à-nouveaux, affectation du résultat.
+   Reste : amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
 5. ✅ Limite d'utilisateurs par offre (Solo : 1 utilisateur + expert-comptable ; Pro : illimité), appliquée en base.
    Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
 6. OCR des justificatifs, catégorisation automatique, factures récurrentes, multi-devises, export Excel.

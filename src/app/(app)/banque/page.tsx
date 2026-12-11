@@ -41,6 +41,7 @@ const OD_DEBIT: [string, string][] = [
   ["641000", "Rémunération du président"],
   ["645000", "Cotisations sociales"],
   ["455000", "Remboursement de compte courant"],
+  ["457000", "Paiement de dividendes"],
   ["627000", "Frais bancaires"],
   ["164000", "Remboursement d'emprunt (capital)"],
   ["661000", "Intérêts d'emprunt"],

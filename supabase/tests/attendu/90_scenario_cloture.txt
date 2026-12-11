@@ -1,0 +1,11 @@
+ligne 15: ERROR:  L'exercice doit commencer le lendemain de la dernière clôture (01/01/2026)
+ligne 16: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 17: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 18: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 21: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 23: ERROR:  Période clôturée : émettez la facture à une date de l'exercice en cours
+ligne 30: ERROR:  La répartition (3100) doit égaler le résultat (4000.00)
+ligne 31: ERROR:  La décision d'affectation est postérieure à la clôture
+ligne 33: ERROR:  Résultat déjà affecté le 15/06/2026
+ligne 36: ERROR:  Résultat déjà affecté : annulez d'abord l'affectation
+ligne 41: ERROR:  Réservé aux administrateurs (abonnement actif)

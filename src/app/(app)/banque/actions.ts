@@ -8,7 +8,7 @@ import { listerFacturesOuvertes } from "@/lib/banque/requetes";
 import type { EtatAction } from "@/lib/types";
 
 const TAILLE_MAX = 5 * 1024 * 1024;
-const CONTREPARTIES = new Set(["101300", "455000", "768000", "771000", "445670", "445710", "444000", "641000", "645000", "627000", "661000", "164000", "580000", "108000"]);
+const CONTREPARTIES = new Set(["101300", "455000", "768000", "771000", "445670", "445710", "444000", "641000", "645000", "627000", "661000", "164000", "580000", "108000", "457000"]);
 
 export async function importerReleve(_: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {

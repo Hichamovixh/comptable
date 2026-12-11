@@ -72,8 +72,9 @@ export function bilan(cumul: Solde[], exercice: Solde[]) {
   const resultatCumule = arrondi2(somme(cumul, pre("6", "7"), -1));
   const passif: Rubrique[] = [
     { libelle: "Capital", montant: somme(cumul, pre("101", "108"), -1) },
-    { libelle: "Réserves et report à nouveau", montant: somme(cumul, pre("104", "105", "106", "11", "12"), -1) },
-    { libelle: "Résultats antérieurs non affectés", montant: arrondi2(resultatCumule - resultatExercice) },
+    { libelle: "Réserves et report à nouveau", montant: somme(cumul, pre("104", "105", "106", "11"), -1) },
+    // Résultat des exercices passés pas encore affecté : classes 6/7 antérieures + compte 12x (soldé par l'affectation)
+    { libelle: "Résultats antérieurs non affectés", montant: arrondi2(resultatCumule - resultatExercice + somme(cumul, pre("12"), -1)) },
     { libelle: "Résultat de l'exercice", montant: resultatExercice },
     { libelle: "Provisions et subventions", montant: somme(cumul, pre("13", "14", "15"), -1) },
     { libelle: "Emprunts et dettes financières", montant: somme(cumul, pre("16", "17"), -1) },

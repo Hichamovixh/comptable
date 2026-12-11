@@ -1,7 +1,7 @@
 "use server";
 
 import { executer } from "@/lib/action";
-import { contexteEcriture, dateOuNull } from "@/lib/auth";
+import { contexteEcriture, dateOuNull, nombre } from "@/lib/auth";
 import { estimerIS } from "@/lib/calc";
 import { compteDeResultat, type Solde } from "@/lib/etats";
 import type { EtatAction } from "@/lib/types";
@@ -35,5 +35,49 @@ export async function constaterIS(debut: string, fin: string): Promise<EtatActio
     });
     if (e2) throw new Error(e2.message);
     return { ok: `IS de ${is.toFixed(2)} € comptabilisé au ${fin}` };
+  });
+}
+
+export async function cloturerExercice(debut: string, fin: string): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { data, error } = await supabase.rpc("cloturer_exercice", { p_entreprise: entreprise.id, p_debut: debut, p_fin: fin });
+    if (error) throw new Error(error.message);
+    return { ok: `Exercice clôturé — résultat ${Number(data).toFixed(2)} €` };
+  });
+}
+
+export async function rouvrirExercice(): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { error } = await supabase.rpc("rouvrir_exercice", { p_entreprise: entreprise.id });
+    if (error) throw new Error(error.message);
+    return { ok: "Exercice rouvert" };
+  });
+}
+
+export async function affecterResultat(cloture: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const date = dateOuNull(fd, "date_decision");
+    if (!date) throw new Error("Date de la décision requise");
+    const { error } = await supabase.rpc("affecter_resultat", {
+      p_cloture: cloture,
+      p_date: date,
+      p_reserve_legale: nombre(fd, "reserve_legale"),
+      p_dividendes: nombre(fd, "dividendes"),
+      p_report: nombre(fd, "report"),
+    });
+    if (error) throw new Error(error.message);
+    return { ok: "Affectation enregistrée" };
+  });
+}
+
+export async function annulerAffectation(cloture: string): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const { error } = await supabase.rpc("annuler_affectation", { p_cloture: cloture });
+    if (error) throw new Error(error.message);
+    return { ok: "Affectation annulée" };
   });
 }
