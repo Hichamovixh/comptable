@@ -1,5 +1,7 @@
 import { BoutonImprimer } from "@/components/BoutonImprimer";
+import { contenuEpc } from "@/lib/epc";
 import { dateFr, eur } from "@/lib/format";
+import { svgQr } from "@/lib/qr";
 import type { Client, Entreprise, Ligne, Ventilation } from "@/lib/types";
 
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   notes?: string;
   signature?: boolean;
   filigrane?: string;
+  /** Référence de virement (n° de facture) : affiche le QR code de paiement si l'IBAN est valide. */
+  referenceVirement?: string;
 };
 
 function nb(n: number): string {
@@ -97,6 +101,22 @@ export function DocumentImprimable(p: Props) {
           <span>{franchise ? "Total" : "Total TTC"}</span><span>{eur(p.total_ttc)}</span>
         </div>
       </div>
+
+      {(() => {
+        if (!p.referenceVirement) return null;
+        const epc = contenuEpc({ beneficiaire: e.raison_sociale, iban: e.iban, bic: e.bic, montant: Number(p.total_ttc), reference: p.referenceVirement });
+        if (!epc) return null;
+        return (
+          <div className="mt-6 flex items-center gap-3 break-inside-avoid">
+            {/* SVG généré localement à partir de données validées (pas de contenu utilisateur brut) */}
+            <div className="shrink-0" dangerouslySetInnerHTML={{ __html: svgQr(epc, 96) }} />
+            <div className="text-xs">
+              <p className="font-semibold">Payer par virement</p>
+              <p className="text-gray-600">Scannez ce code avec votre application bancaire : bénéficiaire, IBAN, montant et référence sont pré-remplis.</p>
+            </div>
+          </div>
+        );
+      })()}
 
       {p.notes && <p className="mt-6 whitespace-pre-line">{p.notes}</p>}
 

@@ -29,6 +29,13 @@ export const GROUPES: Groupe[] = [
     ],
   },
   {
+    titre: "Pilotage",
+    liens: [
+      { href: "/tresorerie", label: "Trésorerie", icone: "≈" },
+      { href: "/simulateur", label: "Salaire / dividendes", icone: "⚖" },
+    ],
+  },
+  {
     titre: "Comptabilité",
     liens: [
       { href: "/journal", label: "Journal & FEC", icone: "≡" },

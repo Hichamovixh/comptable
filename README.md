@@ -13,6 +13,8 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
 | Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
+| **Pilotage** | Graphique du CA HT sur 12 mois comparé à N-1 ; prévision de trésorerie à 90 jours (factures, récurrences, dépenses, TVA, acomptes d'IS, dépenses courantes moyennes) avec alerte de point bas ; simulateur salaire / dividendes du président de SASU (taux 2026 : PFU 31,4 %, IS 15/25 %, hypothèses modifiables, répartition optimale) |
+| **QR code de virement** | Sur chaque facture (PDF Factur-X, impression, lien client) : QR code SEPA (norme EPC) pré-remplissant bénéficiaire, IBAN, montant et référence dans l'application bancaire du client |
 | **Factures récurrentes** | Mensuel, trimestriel ou annuel, jour fixe, date de fin ; « {periode} » remplacé automatiquement (« décembre 2026 », « T1 2027 ») ; émission et envoi automatiques ou brouillon à valider ; rattrapage si une exécution est manquée, sans doublon ; « Rendre récurrente » depuis une facture ; revenu récurrent mensuel affiché |
 | **Relances** | 3 paliers (J+3 courtois, J+15 ferme avec pénalités et 40 €, J+30 avant recouvrement), liste « à relancer » et encart sur le tableau de bord, relance en un clic (messagerie, email direct, ou notée par téléphone/courrier), relances automatiques optionnelles, historique |
 | **Envoi et signature** | Bouton « Envoyer » : lien sécurisé unique (sans compte pour le client), message prêt, ouverture dans la messagerie, WhatsApp ou envoi direct avec le Factur-X joint (si Resend est configuré). Page client : consultation, téléchargement du PDF, **acceptation du devis en ligne** (« Bon pour accord », nom, date, IP) ou refus motivé. Suivi : envoyé le, consulté N fois, accepté par |
@@ -35,7 +37,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql` et `0008_recurrences_relances.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql` et `0009_pilotage.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash

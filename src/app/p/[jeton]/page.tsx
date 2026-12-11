@@ -86,6 +86,7 @@ export default async function DocumentPartage(props: PageProps<"/p/[jeton]">) {
         total_ttc={f.total_ttc}
         notes={f.notes}
         mentions={mentions}
+        referenceVirement={!avoir && f.numero ? f.numero : undefined}
       />
       <p className="no-print text-center text-xs text-discret">PDF au format électronique Factur-X (EN 16931) · Envoyé avec {MARQUE.nom}</p>
     </div>

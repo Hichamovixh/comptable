@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { GraphiqueCA } from "@/components/Graphiques";
 import { contexte } from "@/lib/auth";
+import { chargerCA, chargerPrevision } from "@/lib/pilotage";
 import { estimerIS } from "@/lib/calc";
 import { etatFacture, resteDu, type FactureAvecPaiements } from "@/lib/factures";
 import { aujourdhui, dateFr, eur } from "@/lib/format";
@@ -41,6 +43,8 @@ export default async function TableauDeBord() {
     supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id }),
   ]);
   const aRelancer = ((rel ?? []) as unknown[]).length;
+  const [ca12, prevision] = await Promise.all([chargerCA(supabase, entreprise.id), chargerPrevision(supabase, entreprise, 90)]);
+  const evolution = ca12.totalN1 > 0 ? Math.round(((ca12.total12 - ca12.totalN1) / ca12.totalN1) * 100) : null;
 
   const soldesEx = (sEx ?? []) as Solde[];
   const soldesTout = (sTout ?? []) as Solde[];
@@ -118,6 +122,28 @@ export default async function TableauDeBord() {
           <Kpi label={`TVA nette ${t.libelle}`} valeur={tvaT >= 0 ? eur(tvaT) : `Crédit ${eur(-tvaT)}`} detail="Collectée encaissée − déductible payée" />
         )}
         <Kpi label="Disponible estimé après IS et TVA" valeur={eur(tresorerie - is - Math.max(0, tvaT))} detail="Indicatif" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="carte lg:col-span-2">
+          <div className="mb-2 flex flex-wrap items-baseline gap-2">
+            <h2 className="mr-auto font-medium">Chiffre d'affaires HT — 12 derniers mois</h2>
+            <span className="text-sm tabular-nums">{eur(ca12.total12)}</span>
+            {evolution !== null && (
+              <span className={`pastille ${evolution >= 0 ? "border-succes text-succes" : "border-danger text-danger"}`}>{evolution >= 0 ? "+" : ""}{evolution} % vs N-1</span>
+            )}
+          </div>
+          <GraphiqueCA mois={ca12.mois} actuel={ca12.actuel} precedent={ca12.precedent} />
+        </section>
+        <Link href="/tresorerie" className={`carte flex flex-col hover:opacity-90 ${prevision.minimum.solde < 0 ? "border-danger" : ""}`}>
+          <h2 className="font-medium">Trésorerie dans 90 jours</h2>
+          <p className={`mt-2 text-2xl font-semibold tabular-nums ${prevision.soldeFinal < 0 ? "text-danger" : ""}`}>{eur(prevision.soldeFinal)}</p>
+          <p className="text-sm text-discret">aujourd'hui : {eur(prevision.soldeInitial)}</p>
+          <p className={`mt-2 text-sm ${prevision.minimum.solde < 0 ? "text-danger" : "text-discret"}`}>
+            Point bas : {eur(prevision.minimum.solde)} le {dateFr(prevision.minimum.date)}
+          </p>
+          <span className="mt-auto pt-3 text-sm text-accent">Voir la prévision →</span>
+        </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

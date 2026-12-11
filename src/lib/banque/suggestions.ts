@@ -11,7 +11,7 @@ export type OperationBancaire = {
   od_id: string | null;
 };
 
-export type FactureOuverte = { id: string; numero: string; client: string; reste: number; date_emission: string };
+export type FactureOuverte = { id: string; numero: string; client: string; reste: number; date_emission: string; echeance?: string | null };
 export type DepenseOuverte = { id: string; fournisseur: string; libelle: string; ttc: number; date_depense: string; compte: string };
 export type Suggestion<T> = { cible: T; score: number; raisons: string[] };
 

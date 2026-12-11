@@ -5,7 +5,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
+import { contenuEpc } from "../epc";
 import { dateFr, eur } from "../format";
+import { matriceQr } from "../qr";
 import type { Client, Entreprise, Facture } from "../types";
 
 export type EntreePdf = {
@@ -211,8 +213,29 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
     y += gras ? 17 : 14;
   }
 
+  // QR code de virement SEPA (EPC) : scanné par l'application bancaire du client
+  const epc = !avoir ? contenuEpc({ beneficiaire: e.raison_sociale, iban: e.iban, bic: e.bic, montant: Number(f.total_ttc), reference: String(f.numero) }) : null;
+  if (epc) {
+    const cote = 74;
+    if (y + cote + 20 > basPage) {
+      doc.addPage();
+      y = G;
+    }
+    const m = matriceQr(epc);
+    const pas = cote / m.taille;
+    const yQr = y + 10;
+    doc.save().fillColor("#000000");
+    for (let j = 0; j < m.taille; j++) {
+      for (let i = 0; i < m.taille; i++) if (m.noir(i, j)) doc.rect(G + i * pas, yQr + j * pas, pas, pas);
+    }
+    doc.fill().restore();
+    doc.font("B").fontSize(8.5).fillColor(NOIR).text("Payer par virement", G + cote + 10, yQr + 8, { width: 200 });
+    doc.font("R").fontSize(8).fillColor(GRIS).text("Scannez ce code avec votre application bancaire : bénéficiaire, IBAN, montant et référence sont pré-remplis.", { width: 200 });
+    y = Math.max(y, yQr + cote);
+  }
+
   if (f.notes) {
-    doc.font("R").fontSize(9).text(f.notes, G, y + 10, { width: L });
+    doc.font("R").fontSize(9).fillColor(NOIR).text(f.notes, G, y + 10, { width: L });
     y = doc.y;
   }
 

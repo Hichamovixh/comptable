@@ -38,6 +38,7 @@ export default async function ImprimerFacture(props: PageProps<"/imprimer/factur
       total_ttc={f.total_ttc}
       notes={f.notes}
       mentions={mentions}
+      referenceVirement={f.statut === "emise" && !avoir && f.numero ? f.numero : undefined}
     />
   );
 }
