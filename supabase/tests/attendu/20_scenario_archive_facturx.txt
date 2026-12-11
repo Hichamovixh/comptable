@@ -1,0 +1,3 @@
+ligne 8: ERROR:  Un brouillon n'a pas d'archive Factur-X
+ligne 12: ERROR:  Archive Factur-X déjà enregistrée pour FA-2026-0001
+ligne 13: ERROR:  Archive Factur-X déjà enregistrée pour FA-2026-0001

@@ -1,0 +1,5 @@
+ligne 9: ERROR:  Seule une facture émise peut être envoyée
+ligne 18: ERROR:  permission denied for table devis
+ligne 19: ERROR:  Indiquez vos nom et prénom
+ligne 21: ERROR:  Ce devis a déjà été accepté
+ligne 28: ERROR:  Document introuvable

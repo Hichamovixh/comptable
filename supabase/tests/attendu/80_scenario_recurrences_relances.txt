@@ -1,0 +1,4 @@
+ligne 13: ERROR:  permission denied for function _generer_factures_recurrentes
+ligne 14: ERROR:  permission denied for function _emettre_facture
+ligne 43: ERROR:  Accès refusé
+ligne 44: ERROR:  Facture introuvable

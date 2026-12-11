@@ -1,0 +1,5 @@
+ligne 7: ERROR:  new row violates row-level security policy for table "entreprises"
+ligne 16: ERROR:  Facture FA-2026-0001 émise : modification interdite, faites un avoir
+ligne 25: ERROR:  Accès refusé
+ligne 31: ERROR:  Accès refusé
+ligne 32: ERROR:  Accès refusé

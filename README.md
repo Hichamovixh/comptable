@@ -37,13 +37,21 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql` et `0009_pilotage.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql` et `0009_pilotage.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
    npm install
    npm run dev        # http://localhost:3000
    ```
+
+Intégration continue (`.github/workflows/ci.yml`, à chaque push) : types, lint, tests unitaires, cohérence code ↔ base,
+build, migrations + scénarios de sécurité sur PostgreSQL 17, validation Factur-X.
+
+- `npm run test:coherence` : vérifie sans base de données que chaque appel de fonction SQL, table, colonne, filtre et jointure
+  utilisé par le code existe dans les migrations (et signale les jointures ambiguës).
+- `npm run test:sql` (variables `PGHOST`, `PGUSER`, `PGPASSWORD`) : applique toutes les migrations et compare les refus de chaque
+  scénario à `supabase/tests/attendu/` (`bash scripts/tester-sql.sh --maj` pour régénérer après un changement voulu).
 
 Vérifications : `npm test` (lecture des relevés, suggestions, états financiers), `npm run typecheck`, `npx eslint`, `npm run build`.
 Factur-X : `npm run test:facturx` (Java 17+ et Maven requis ; télécharge Mustang dans `.outils/`, génère 4 cas — multi-taux avec remise, avoir, franchise + client étranger, 3 pages — et exige 0 erreur).

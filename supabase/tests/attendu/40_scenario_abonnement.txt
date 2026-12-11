@@ -1,0 +1,2 @@
+ligne 9: ERROR:  permission denied for function maj_abonnement
+ligne 17: ERROR:  Accès refusé

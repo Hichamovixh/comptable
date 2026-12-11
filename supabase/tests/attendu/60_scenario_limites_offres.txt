@@ -1,0 +1,1 @@
+ligne 16: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).

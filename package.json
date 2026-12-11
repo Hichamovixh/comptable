@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test:facturx": "bash scripts/valider-facturx.sh",
-    "test": "tsx --test src/lib/**/*.test.ts src/lib/*.test.ts"
+    "test": "tsx --test src/lib/**/*.test.ts src/lib/*.test.ts",
+    "test:coherence": "python3 scripts/verifier-coherence.py",
+    "test:sql": "bash scripts/tester-sql.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

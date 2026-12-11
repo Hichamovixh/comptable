@@ -1,0 +1,3 @@
+ligne 21: ERROR:  Un débit ne peut pas encaisser une facture
+ligne 23: ERROR:  Opération déjà traitée
+ligne 34: ERROR:  Opération introuvable
