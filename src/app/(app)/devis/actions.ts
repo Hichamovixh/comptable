@@ -74,3 +74,26 @@ export async function supprimerDevis(id: string): Promise<EtatAction> {
   if (res.erreur) return res;
   redirect("/devis");
 }
+
+export async function dupliquerDevis(id: string): Promise<EtatAction> {
+  let nouveau = "";
+  const res = await executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const { data: d, error: e1 } = await supabase
+      .from("devis")
+      .select("client_id, objet, lignes, notes, validite_jours")
+      .eq("id", id)
+      .eq("entreprise_id", entreprise.id)
+      .single();
+    if (e1 || !d) throw new Error("Devis introuvable");
+    const { data, error } = await supabase
+      .from("devis")
+      .insert({ ...d, entreprise_id: entreprise.id, date_devis: new Date().toISOString().slice(0, 10), statut: "brouillon" })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    nouveau = (data as { id: string }).id;
+  });
+  if (res.erreur) return res;
+  redirect(`/devis/${nouveau}`);
+}

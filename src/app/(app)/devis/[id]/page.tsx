@@ -8,7 +8,7 @@ import { dateFr } from "@/lib/format";
 import { contexte } from "@/lib/auth";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Devis } from "@/lib/types";
-import { convertirDevis, modifierDevis, supprimerDevis } from "../actions";
+import { convertirDevis, dupliquerDevis, modifierDevis, supprimerDevis } from "../actions";
 
 export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
   const { id } = await props.params;
@@ -27,6 +27,9 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titre mr-auto">Devis {d.numero}</h1>
         <Link href={`/imprimer/devis/${d.id}`} className="btn" target="_blank">Aperçu / PDF</Link>
+        {peutEcrire && (
+          <FormulaireAction action={dupliquerDevis.bind(null, d.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
+        )}
         {peutEcrire && !d.facture_id && <BoutonEnvoyer type="devis" id={d.id} />}
         {d.facture_id ? (
           <Link href={`/factures/${d.facture_id}`} className="btn-primaire">Voir la facture</Link>

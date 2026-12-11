@@ -22,17 +22,19 @@ export function FormulaireAction({
 }: Props) {
   const [etat, envoyer, enCours] = useActionState(action, {});
   const classeBouton = variante === "primaire" ? "btn-primaire" : variante === "danger" ? "btn-danger" : "btn";
+  // Bouton seul (sans champs) : pas de marge, s'aligne avec les autres boutons
+  const seul = children === null || children === undefined;
 
   return (
     <form
       action={envoyer}
-      className={className}
+      className={className ?? (seul ? "inline-flex" : undefined)}
       onSubmit={(e) => {
         if (confirmation && !window.confirm(confirmation)) e.preventDefault();
       }}
     >
       {children}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className={seul ? "flex flex-wrap items-center gap-2" : "mt-3 flex flex-wrap items-center gap-3"}>
         <button type="submit" className={classeBouton} disabled={enCours}>
           {enCours ? "…" : libelle}
         </button>

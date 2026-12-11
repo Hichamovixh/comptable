@@ -13,7 +13,7 @@ export function SelecteurEntreprise({ courante, adhesions }: Props) {
         name="entreprise_id"
         defaultValue={courante}
         aria-label="Entreprise"
-        className="champ w-auto max-w-52 py-1"
+        className="champ w-full py-1 font-medium"
         onChange={(e) => {
           if (e.target.value === "__nouvelle") router.push("/bienvenue");
           else e.currentTarget.form?.requestSubmit();

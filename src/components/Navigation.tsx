@@ -1,0 +1,115 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+type Lien = { href: string; label: string; icone: string };
+type Groupe = { titre: string; liens: Lien[] };
+
+export const GROUPES: Groupe[] = [
+  {
+    titre: "Activité",
+    liens: [
+      { href: "/tableau-de-bord", label: "Tableau de bord", icone: "◧" },
+      { href: "/devis", label: "Devis", icone: "✎" },
+      { href: "/factures", label: "Factures", icone: "▤" },
+      { href: "/clients", label: "Clients", icone: "☺" },
+      { href: "/catalogue", label: "Catalogue", icone: "☰" },
+    ],
+  },
+  {
+    titre: "Argent",
+    liens: [
+      { href: "/depenses", label: "Dépenses", icone: "↘" },
+      { href: "/banque", label: "Banque", icone: "⇄" },
+      { href: "/tva", label: "TVA", icone: "%" },
+    ],
+  },
+  {
+    titre: "Comptabilité",
+    liens: [
+      { href: "/journal", label: "Journal & FEC", icone: "≡" },
+      { href: "/etats", label: "Bilan & clôture", icone: "◩" },
+    ],
+  },
+  {
+    titre: "Réglages",
+    liens: [
+      { href: "/parametres", label: "Entreprise", icone: "⚙" },
+      { href: "/equipe", label: "Équipe", icone: "⚇" },
+      { href: "/abonnement", label: "Abonnement", icone: "★" },
+      { href: "/compte", label: "Mon compte", icone: "◉" },
+    ],
+  },
+];
+
+function actif(chemin: string, href: string): boolean {
+  return chemin === href || chemin.startsWith(`${href}/`);
+}
+
+function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
+  return (
+    <div className="space-y-3">
+      {GROUPES.map((g) => (
+        <div key={g.titre}>
+          <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-discret">{g.titre}</p>
+          <ul className="space-y-0.5">
+            {g.liens.map((l) => {
+              const a = actif(chemin, l.href);
+              return (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={surClic}
+                    aria-current={a ? "page" : undefined}
+                    className={`flex items-center gap-2 rounded-md px-2 py-1 text-sm ${a ? "bg-accent/10 font-medium text-accent" : "text-texte hover:bg-fond"}`}
+                  >
+                    <span aria-hidden className="w-4 text-center text-discret">{l.icone}</span>
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Barre latérale (ordinateur) + menu déroulant (mobile), onglet actif mis en évidence. */
+export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNode }) {
+  const chemin = usePathname();
+  const [ouvert, setOuvert] = useState(false);
+  const courant = GROUPES.flatMap((g) => g.liens).find((l) => actif(chemin, l.href));
+
+  return (
+    <>
+      {/* Mobile */}
+      <div className="no-print sticky top-0 z-20 border-b border-bord bg-surface lg:hidden">
+        <div className="flex items-center gap-2 px-4 py-2">
+          <div className="min-w-0 flex-1">{entete}</div>
+          <button type="button" className="btn" aria-expanded={ouvert} aria-controls="menu-mobile" onClick={() => setOuvert(!ouvert)}>
+            {ouvert ? "✕ Fermer" : `☰ ${courant?.label ?? "Menu"}`}
+          </button>
+        </div>
+        {ouvert && (
+          <nav id="menu-mobile" className="max-h-[75vh] overflow-y-auto border-t border-bord px-4 py-3">
+            <Liens chemin={chemin} surClic={() => setOuvert(false)} />
+            <div className="mt-4 border-t border-bord pt-3">{pied}</div>
+          </nav>
+        )}
+      </div>
+
+      {/* Ordinateur */}
+      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-bord bg-surface lg:flex">
+        <div className="border-b border-bord p-3">{entete}</div>
+        <nav className="flex-1 overflow-y-auto p-3">
+          <Liens chemin={chemin} />
+        </nav>
+        <div className="border-t border-bord p-3">{pied}</div>
+      </aside>
+    </>
+  );
+}
