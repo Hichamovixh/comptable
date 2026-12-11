@@ -29,7 +29,7 @@ export function DocumentImprimable(p: Props) {
   const e = p.emetteur;
   const franchise = e.regime_tva === "franchise";
   return (
-    <div className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] leading-snug text-black print:p-0">
+    <div className="mx-auto max-w-[210mm] bg-white p-4 text-[13px] leading-snug text-black sm:p-8 print:p-0">
       <div className="no-print mb-6 flex justify-end gap-2">
         <BoutonImprimer />
       </div>
@@ -52,7 +52,7 @@ export function DocumentImprimable(p: Props) {
         </div>
       </header>
 
-      <section className="mt-8 ml-auto w-1/2 rounded border border-gray-300 p-3">
+      <section className="mt-8 ml-auto w-full rounded border border-gray-300 p-3 sm:w-1/2">
         <p className="font-semibold">{p.client.nom}</p>
         <p>{p.client.adresse}</p>
         <p>{p.client.code_postal} {p.client.ville}</p>
@@ -63,7 +63,8 @@ export function DocumentImprimable(p: Props) {
 
       {p.objet && <p className="mt-6"><strong>Objet :</strong> {p.objet}</p>}
 
-      <table className="mt-4 w-full border-collapse">
+      <div className="mt-4 overflow-x-auto print:overflow-visible">
+      <table className="w-full min-w-[520px] border-collapse print:min-w-0">
         <thead>
           <tr className="border-b-2 border-black text-left">
             <th className="py-1">Désignation</th>
@@ -85,8 +86,9 @@ export function DocumentImprimable(p: Props) {
           ))}
         </tbody>
       </table>
+      </div>
 
-      <div className="mt-4 ml-auto w-64">
+      <div className="mt-4 ml-auto w-full max-w-64">
         <div className="flex justify-between"><span>Total HT</span><span>{eur(p.total_ht)}</span></div>
         {!franchise && p.ventilation.filter((v) => v.taux > 0).map((v) => (
           <div key={v.taux} className="flex justify-between"><span>TVA {v.taux} % (base {eur(v.base_ht)})</span><span>{eur(v.tva)}</span></div>

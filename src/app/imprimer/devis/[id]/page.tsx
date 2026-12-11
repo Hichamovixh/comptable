@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { DocumentImprimable } from "@/components/DocumentImprimable";
 import { contexte } from "@/lib/auth";
-import { ajouterJours, dateFr } from "@/lib/format";
+import { mentionsDevis } from "@/lib/mentions";
 import type { Client, Devis } from "@/lib/types";
 
 export default async function ImprimerDevis(props: PageProps<"/imprimer/devis/[id]">) {
@@ -10,11 +10,7 @@ export default async function ImprimerDevis(props: PageProps<"/imprimer/devis/[i
   const { data } = await supabase.from("devis").select("*, clients(*)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle();
   if (!data) notFound();
   const d = data as Devis & { clients: Client };
-  const mentions = [
-    `Devis valable ${d.validite_jours} jours, jusqu'au ${dateFr(ajouterJours(d.date_devis, d.validite_jours))}.`,
-    "Devis gratuit.",
-  ];
-  if (entreprise.regime_tva === "franchise") mentions.push("TVA non applicable, art. 293 B du CGI.");
+  const mentions = mentionsDevis(d, entreprise);
 
   return (
     <DocumentImprimable

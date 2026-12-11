@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDevis } from "@/components/FormDevis";
+import { BoutonEnvoyer } from "@/components/BoutonEnvoyer";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { etatPartage } from "../../documents/envoi";
+import { dateFr } from "@/lib/format";
 import { contexte } from "@/lib/auth";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Devis } from "@/lib/types";
@@ -16,13 +19,15 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
     listerArticles(),
   ]);
   if (!data) notFound();
-  const d = data as Devis;
+  const d = data as Devis & { reponse_le: string | null; reponse_par: string | null; reponse_commentaire: string | null };
+  const partage = await etatPartage("devis", d.id);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titre mr-auto">Devis {d.numero}</h1>
         <Link href={`/imprimer/devis/${d.id}`} className="btn" target="_blank">Aperçu / PDF</Link>
+        {peutEcrire && !d.facture_id && <BoutonEnvoyer type="devis" id={d.id} />}
         {d.facture_id ? (
           <Link href={`/factures/${d.facture_id}`} className="btn-primaire">Voir la facture</Link>
         ) : !peutEcrire ? null : (
@@ -31,6 +36,22 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
           </FormulaireAction>
         )}
       </div>
+      {(d.reponse_le || partage?.envoye_le) && (
+        <div className="carte text-sm">
+          {d.reponse_le && (
+            <p className={d.statut === "accepte" ? "font-medium text-succes" : "font-medium text-danger"}>
+              {d.statut === "refuse" ? "Refusé" : "Accepté en ligne"} par {d.reponse_par} le {dateFr(d.reponse_le.slice(0, 10))}
+              {d.reponse_commentaire && ` — « ${d.reponse_commentaire} »`}
+            </p>
+          )}
+          {partage?.envoye_le && (
+            <p className="text-discret">
+              Envoyé le {dateFr(partage.envoye_le.slice(0, 10))}{partage.envoye_a && ` à ${partage.envoye_a}`}
+              {partage.vu_le ? ` · consulté ${partage.vues} fois (1re fois le ${dateFr(partage.vu_le.slice(0, 10))})` : " · pas encore consulté"}
+            </p>
+          )}
+        </div>
+      )}
       {d.facture_id || !peutEcrire ? (
         <p className="carte text-sm">{d.facture_id ? "Ce devis a été converti en facture : il n'est plus modifiable." : "Accès en lecture seule."}</p>
       ) : (

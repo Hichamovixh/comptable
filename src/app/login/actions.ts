@@ -1,18 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
+import { origine } from "@/lib/origine";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { EtatAction } from "@/lib/types";
 
-async function origine(): Promise<string> {
-  const env = process.env.NEXT_PUBLIC_SITE_URL;
-  if (env) return env.replace(/\/$/, "");
-  const h = await headers();
-  const hote = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (hote.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${hote}`;
-}
 
 function identifiants(fd: FormData) {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();

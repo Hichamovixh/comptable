@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BoutonEnvoyer } from "@/components/BoutonEnvoyer";
 import { FormFacture } from "@/components/FormFacture";
+import { etatPartage } from "../../documents/envoi";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
@@ -56,6 +58,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const paiements = (pData ?? []) as Paiement[];
   const jour = aujourdhui();
   const etat = etatFacture(f, jour);
+  const partage = f.statut === "emise" ? await etatPartage("facture", f.id) : null;
   const reste = resteDu(f);
   const titre = f.type === "avoir" ? "Avoir" : "Facture";
 
@@ -97,7 +100,8 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         <h1 className="titre">{titre} {f.numero}</h1>
         <span className={`pastille ${COULEUR_ETAT[etat]}`}>{LIBELLE_ETAT[etat]}</span>
         <div className="ml-auto flex flex-wrap gap-2">
-          <a href={`/api/facturx/${f.id}?dl=1`} className="btn-primaire" title="PDF/A-3 avec données structurées EN 16931 : le format de la facture électronique">
+          {peutEcrire && <BoutonEnvoyer type="facture" id={f.id} libelle={f.type === "avoir" ? "Envoyer l'avoir" : "Envoyer"} />}
+          <a href={`/api/facturx/${f.id}?dl=1`} className="btn" title="PDF/A-3 avec données structurées EN 16931 : le format de la facture électronique">
             Télécharger (Factur-X)
           </a>
           <a href={`/api/facturx/${f.id}?format=xml`} className="btn">XML</a>
@@ -111,6 +115,12 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         </div>
       </div>
 
+      {partage?.envoye_le && (
+        <p className="text-sm text-discret">
+          Envoyée le {dateFr(partage.envoye_le.slice(0, 10))}{partage.envoye_a && ` à ${partage.envoye_a}`}
+          {partage.vu_le ? ` · consultée par le client (${partage.vues} fois)` : " · pas encore consultée"}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="carte"><p className="etiquette">Client</p><p>{f.client_snapshot?.nom}</p></div>
         <div className="carte"><p className="etiquette">Émise le / échéance</p><p>{dateFr(f.date_emission)} → {dateFr(f.date_echeance)}</p></div>

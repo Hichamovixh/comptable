@@ -11,8 +11,10 @@ const securite = [
 const nextConfig: NextConfig = {
   // PDFKit lit ses métriques de police et son profil ICC sur disque : pas de bundling
   serverExternalPackages: ["pdfkit"],
+  // Polices et profil ICC lus sur disque par PDFKit (Factur-X) : inclus pour toutes les routes serveur.
+  // Clés = globs picomatch : « /** » évite le piège des crochets ([id] serait lu comme une classe de caractères).
   outputFileTracingIncludes: {
-    "/api/facturx/[id]": ["./assets/polices/**", "./node_modules/pdfkit/js/data/**"],
+    "/**": ["./assets/polices/**", "./node_modules/pdfkit/js/data/**"],
   },
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },

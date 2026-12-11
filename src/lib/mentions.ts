@@ -1,5 +1,5 @@
-import { dateFr } from "./format";
-import type { Client, Entreprise, Facture } from "./types";
+import { ajouterJours, dateFr } from "./format";
+import type { Client, Devis, Entreprise, Facture } from "./types";
 
 export const LIBELLE_NATURE: Record<string, string> = {
   services: "Prestation de services",
@@ -47,4 +47,13 @@ export function mentionsFacture(
   );
   if (client.est_professionnel) mentions.push(MENTION_INDEMNITE);
   return { infos, mentions };
+}
+
+export function mentionsDevis(d: Pick<Devis, "date_devis" | "validite_jours">, e: Pick<Entreprise, "regime_tva">): string[] {
+  const m = [
+    `Devis valable ${d.validite_jours} jours, jusqu'au ${dateFr(ajouterJours(d.date_devis, d.validite_jours))}.`,
+    "Devis gratuit.",
+  ];
+  if (e.regime_tva === "franchise") m.push(MENTION_FRANCHISE);
+  return m;
 }
