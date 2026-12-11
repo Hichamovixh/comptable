@@ -19,6 +19,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | **Relances** | 3 paliers (J+3 courtois, J+15 ferme avec pénalités et 40 €, J+30 avant recouvrement), liste « à relancer » et encart sur le tableau de bord, relance en un clic (messagerie, email direct, ou notée par téléphone/courrier), relances automatiques optionnelles, historique |
 | **Envoi et signature** | Bouton « Envoyer » : lien sécurisé unique (sans compte pour le client), message prêt, ouverture dans la messagerie, WhatsApp ou envoi direct avec le Factur-X joint (si Resend est configuré). Page client : consultation, téléchargement du PDF, **acceptation du devis en ligne** (« Bon pour accord », nom, date, IP) ou refus motivé. Suivi : envoyé le, consulté N fois, accepté par |
 | **Saisie rapide** | Client créé directement depuis le devis/la facture (recherche dans l'annuaire officiel par nom ou SIREN), puis réutilisé partout ; catalogue de prestations mémorisé automatiquement (prix, unité, TVA proposés à la frappe) ; « Reprendre le dernier » recopie les lignes de la dernière facture du client ; fiche client avec historique, CA et reste dû |
+| **Immobilisations** | Dépense sur un compte d'immobilisation (informatique, logiciel, mobilier, véhicule) → fiche créée automatiquement, plan d'amortissement linéaire prorata temporis (30/360), dotations comptabilisées à la clôture (681100 / 28xxxx) une seule fois, base figée après la 1re dotation, valeur nette au bilan |
 | **Indemnités kilométriques** | Véhicules (puissance fiscale, électrique +20 %), journal des trajets (motifs fréquents, aller-retour), barème fiscal progressif sur l'année civile, note de frais mensuelle créée en dépense à rembourser (625100, sans TVA) ; trajets remboursés figés en base |
 | **Lecture des justificatifs** | Photo ou PDF d'un ticket / d'une facture fournisseur lu par Claude (Opus 5.5, sortie structurée validée par schéma, repli automatique en cas de refus) : fournisseur, date, numéro, HT / TVA / TTC, taux et catégorie pré-remplis, contrôle de cohérence des montants, montants exacts conservés pour les tickets à plusieurs taux. Facultatif (`ANTHROPIC_API_KEY`), rien n'est enregistré sans validation |
 | **Acomptes** | Facture d'acompte depuis un devis (% au choix, une ligne par taux de TVA, Factur-X type 386), plusieurs acomptes plafonnés au montant du devis, facture de solde qui déduit automatiquement chaque acompte émis : CA, TVA et créance client exacts |
@@ -43,7 +44,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md).
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql` et `0012_trajets.sql` (ou `supabase db push`, dans l'ordre des numéros).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql` et `0013_immobilisations.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -82,7 +83,7 @@ Priorité par impact (voir aussi les risques en bas) :
    `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`), portail client activé.
 3. **Rapprochement bancaire** : ✅ import CSV/OFX + rapprochement assisté. Reste : synchronisation automatique via un agrégateur DSP2 agréé.
 4. **Clôture annuelle** : ✅ bilan, compte de résultat, checklist, IS, clôture verrouillée, à-nouveaux, affectation du résultat.
-   Reste : amortissements, aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
+   ✅ Amortissements. Reste : aide à la liasse 2065/2033 (dépôt EDI-TDFC via un partenaire EDI).
 5. ✅ Limite d'utilisateurs par offre (Solo : 1 utilisateur + expert-comptable ; Pro : illimité), appliquée en base.
    Envoi des devis/factures par email depuis l'app (domaine d'envoi dédié, SPF/DKIM/DMARC), signature électronique des devis.
 6. OCR des justificatifs, catégorisation automatique, factures récurrentes, multi-devises, export Excel.

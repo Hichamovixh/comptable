@@ -6,6 +6,8 @@ import { estimerIS } from "@/lib/calc";
 import { bilan, compteDeResultat, type Rubrique, type Solde } from "@/lib/etats";
 import { ajouterJours, aujourdhui, dateFr, eur } from "@/lib/format";
 import { exerciceCourant } from "@/lib/periodes";
+import { annulerDotations, comptabiliserDotations } from "../immobilisations/actions";
+import { chargerImmobilisations, dotationsAPasser } from "@/lib/immobilisations";
 import { affecterResultat, annulerAffectation, cloturerExercice, constaterIS, rouvrirExercice } from "./actions";
 
 function decaler(d: string, ans: number): string {
@@ -62,6 +64,10 @@ export default async function PageEtats(props: PageProps<"/etats">) {
   const isFaite = cr.impot > 0;
   const avantIS = cr.resultat + cr.impot;
   const clos = fin < jour;
+  const immos = await chargerImmobilisations(supabase, entreprise);
+  const aPasser = dotationsAPasser(immos, fin);
+  const totalAPasser = aPasser.reduce((t, x) => t + x.montant, 0);
+  const dejaPassees = immos.some((x) => x.dotations.some((d) => d.exercice_fin === fin));
   const reserveActuelle = ((sCumul ?? []) as Solde[]).filter((x) => x.compte_num.startsWith("1061")).reduce((t, x) => t + Number(x.credit) - Number(x.debit), 0);
   const plafondReserve = Math.max(0, Number(entreprise.capital) * 0.1 - reserveActuelle);
   const resultatClos = cloture ? Number(cloture.resultat) : 0;
@@ -73,6 +79,10 @@ export default async function PageEtats(props: PageProps<"/etats">) {
     { ok: (sansJustif.count ?? 0) === 0, texte: `${sansJustif.count ?? 0} dépense(s) sans justificatif`, lien: `/depenses?annee=${fin.slice(0, 4)}` },
     { ok: (nonPayees.count ?? 0) === 0, texte: `${nonPayees.count ?? 0} dépense(s) non payée(s) : vérifiez qu'elles sont bien dues`, lien: "/depenses" },
     { ok: douteuses === 0, texte: `${douteuses} facture(s) impayée(s) depuis plus de 90 jours : relancer ou provisionner`, lien: "/factures?filtre=retard" },
+    {
+      ok: aPasser.length === 0,
+      texte: aPasser.length ? `Dotations aux amortissements à comptabiliser : ${eur(totalAPasser)} (${aPasser.length} immobilisation(s))` : "Amortissements à jour",
+    },
     { ok: b.equilibre, texte: b.equilibre ? "Bilan équilibré" : "Bilan déséquilibré : contactez le support" },
     {
       ok: entreprise.regime_fiscal !== "is" || isFaite || avantIS <= 0 || Boolean(cloture),
@@ -101,6 +111,16 @@ export default async function PageEtats(props: PageProps<"/etats">) {
             </li>
           ))}
         </ul>
+        {peutEcrire && !cloture && (aPasser.length > 0 || dejaPassees) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {aPasser.length > 0 && (
+              <FormulaireAction action={comptabiliserDotations.bind(null, fin)} libelle={`Comptabiliser les dotations (${eur(totalAPasser)})`} variante="normal" confirmation="Enregistrer les dotations aux amortissements de l'exercice ? (avant l'IS)">{null}</FormulaireAction>
+            )}
+            {dejaPassees && (
+              <FormulaireAction action={annulerDotations.bind(null, fin)} libelle="Annuler les dotations" variante="normal" confirmation="Supprimer les dotations de cet exercice ?">{null}</FormulaireAction>
+            )}
+          </div>
+        )}
         {peutEcrire && entreprise.regime_fiscal === "is" && !isFaite && avantIS > 0 && (
           <FormulaireAction action={constaterIS.bind(null, debut, fin)} libelle={`Comptabiliser l'IS (${eur(estimerIS(avantIS))})`} variante="normal" confirmation="Comptabiliser l'IS estimé au dernier jour de l'exercice ?">
             <p className="mt-3 text-xs text-discret">Taux PME : 15 % jusqu'à 42 500 €, 25 % au-delà (sous conditions : CA &lt; 10 M€, capital libéré et détenu à 75 % par des personnes physiques). Faites valider le calcul définitif (réintégrations fiscales) par un expert-comptable.</p>

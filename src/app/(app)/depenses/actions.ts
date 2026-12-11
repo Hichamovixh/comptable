@@ -91,7 +91,9 @@ export async function supprimerDepense(id: string): Promise<EtatAction> {
       .eq("entreprise_id", entreprise.id)
       .select("justificatif_path")
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) {
+      throw new Error(error.code === "23503" ? "Cette dépense est une immobilisation déjà amortie : annulez d'abord ses dotations (Immobilisations)" : error.message);
+    }
     const chemin = (data as { justificatif_path: string | null } | null)?.justificatif_path;
     if (chemin) await supabase.storage.from("justificatifs").remove([chemin]);
   });

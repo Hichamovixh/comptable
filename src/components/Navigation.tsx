@@ -40,6 +40,7 @@ export const GROUPES: Groupe[] = [
     titre: "Comptabilité",
     liens: [
       { href: "/journal", label: "Journal & FEC", icone: "≡" },
+      { href: "/immobilisations", label: "Immobilisations", icone: "▣" },
       { href: "/etats", label: "Bilan & clôture", icone: "◩" },
     ],
   },

@@ -1,0 +1,6 @@
+ligne 12: ERROR:  Dotation déjà enregistrée pour « LDLC MacBook Pro » sur cet exercice
+ligne 13: ERROR:  Dotation excessive pour « LDLC MacBook Pro » (déjà 355.56 sur 1500.00)
+ligne 15: ERROR:  Immobilisation déjà amortie : sa base ne peut plus changer
+ligne 17: ERROR:  update or delete on table "immobilisations" violates foreign key constraint "dotations_immobilisation_id_fkey" on table "dotations"
+ligne 24: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 27: ERROR:  Accès refusé

@@ -136,6 +136,9 @@ export function FormDepense({ action, comptes, franchise, lectureAuto }: Props) 
           </div>
         )}
       </div>
+      {v.compte.startsWith("2") && (
+        <p className="text-xs text-discret">Immobilisation : elle sera amortie sur plusieurs années (durée modifiable dans Immobilisations). Réservé aux achats durables de 500 € HT ou plus.</p>
+      )}
       {v.htExact && <p className="text-xs text-discret">Montants exacts du justificatif : HT {eur(Number(v.htExact))}, TVA {eur(Number(v.tvaExact))}.</p>}
       {franchise && <p className="text-xs text-discret">Franchise en base : la TVA payée n'est pas récupérable, elle est comptée dans la charge.</p>}
       <div className="flex items-center gap-3">
