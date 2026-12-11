@@ -97,3 +97,16 @@ export async function dupliquerDevis(id: string): Promise<EtatAction> {
   if (res.erreur) return res;
   redirect(`/devis/${nouveau}`);
 }
+
+export async function creerAcompte(devisId: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  let facture = "";
+  const res = await executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const pourcentage = nombre(fd, "pourcentage");
+    const { data, error } = await supabase.rpc("creer_acompte", { p_devis: devisId, p_pourcentage: pourcentage });
+    if (error) throw new Error(error.message);
+    facture = String(data);
+  });
+  if (res.erreur) return res;
+  redirect(`/factures/${facture}`);
+}

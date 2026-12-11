@@ -188,7 +188,7 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
     "</rsm:ExchangedDocumentContext>",
     "<rsm:ExchangedDocument>",
     `<ram:ID>${echap(f.numero)}</ram:ID>`,
-    `<ram:TypeCode>${avoir ? "381" : "380"}</ram:TypeCode>`,
+    `<ram:TypeCode>${avoir ? "381" : f.est_acompte ? "386" : "380"}</ram:TypeCode>`,
     `<ram:IssueDateTime><udt:DateTimeString format="102">${date102(f.date_emission)}</udt:DateTimeString></ram:IssueDateTime>`,
     ...notes.map(([code, texte]) => `<ram:IncludedNote><ram:Content>${echap(texte)}</ram:Content><ram:SubjectCode>${code}</ram:SubjectCode></ram:IncludedNote>`),
     "</rsm:ExchangedDocument>",

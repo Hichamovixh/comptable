@@ -48,7 +48,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const etat = etatFacture(f, jour);
   const partage = f.statut === "emise" ? await etatPartage("facture", f.id) : null;
   const reste = resteDu(f);
-  const titre = f.type === "avoir" ? "Avoir" : "Facture";
+  const titre = f.type === "avoir" ? "Avoir" : f.est_acompte ? "Facture d'acompte" : "Facture";
 
   if (f.statut === "brouillon") {
     return (

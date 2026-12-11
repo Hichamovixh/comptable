@@ -4,11 +4,11 @@ import { FormDevis } from "@/components/FormDevis";
 import { BoutonEnvoyer } from "@/components/BoutonEnvoyer";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { etatPartage } from "../../documents/envoi";
-import { dateFr } from "@/lib/format";
+import { dateFr, eur } from "@/lib/format";
 import { contexte } from "@/lib/auth";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Devis } from "@/lib/types";
-import { convertirDevis, dupliquerDevis, modifierDevis, supprimerDevis } from "../actions";
+import { convertirDevis, creerAcompte, dupliquerDevis, modifierDevis, supprimerDevis } from "../actions";
 
 export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
   const { id } = await props.params;
@@ -21,6 +21,16 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
   if (!data) notFound();
   const d = data as Devis & { reponse_le: string | null; reponse_par: string | null; reponse_commentaire: string | null };
   const partage = await etatPartage("devis", d.id);
+  const { data: ac } = await supabase
+    .from("factures")
+    .select("id, numero, statut, total_ht, total_ttc, date_emission")
+    .eq("entreprise_id", entreprise.id)
+    .eq("devis_id", d.id)
+    .eq("est_acompte", true)
+    .order("created_at");
+  const acomptes = (ac ?? []) as { id: string; numero: string | null; statut: string; total_ht: number; total_ttc: number; date_emission: string | null }[];
+  const dejaHt = acomptes.reduce((t, a) => t + Number(a.total_ht), 0);
+  const resteHt = Number(d.total_ht) - dejaHt;
 
   return (
     <div className="space-y-4">
@@ -34,7 +44,7 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
         {d.facture_id ? (
           <Link href={`/factures/${d.facture_id}`} className="btn-primaire">Voir la facture</Link>
         ) : !peutEcrire ? null : (
-          <FormulaireAction action={convertirDevis.bind(null, d.id)} libelle="Convertir en facture" confirmation="Créer une facture brouillon depuis ce devis ?">
+          <FormulaireAction action={convertirDevis.bind(null, d.id)} libelle={acomptes.length ? "Facture de solde" : "Convertir en facture"} confirmation={acomptes.length ? "Créer la facture de solde (acomptes émis déduits) ?" : "Créer une facture brouillon depuis ce devis ?"}>
             {null}
           </FormulaireAction>
         )}
@@ -54,6 +64,29 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
             </p>
           )}
         </div>
+      )}
+      {(acomptes.length > 0 || (peutEcrire && !d.facture_id && d.statut !== "refuse" && resteHt > 0)) && (
+        <section className="carte space-y-2 text-sm">
+          <h2 className="font-medium">Acomptes</h2>
+          {acomptes.map((a) => (
+            <p key={a.id}>
+              <Link href={`/factures/${a.id}`} className="text-accent hover:underline">{a.numero ?? "Brouillon"}</Link>
+              {a.date_emission && ` du ${dateFr(a.date_emission)}`} — {eur(a.total_ht)} HT ({eur(a.total_ttc)} TTC)
+              {a.statut === "brouillon" && <span className="ml-1 pastille">à émettre</span>}
+            </p>
+          ))}
+          {acomptes.length > 0 && (
+            <p className="text-discret">Total facturé en acomptes : {eur(dejaHt)} HT sur {eur(d.total_ht)} HT. La facture finale déduira automatiquement les acomptes émis.</p>
+          )}
+          {peutEcrire && !d.facture_id && d.statut !== "refuse" && resteHt > 0.005 && (
+            <FormulaireAction action={creerAcompte.bind(null, d.id)} libelle="Créer la facture d'acompte" variante="normal" className="flex flex-wrap items-end gap-2">
+              <label className="text-sm">
+                <span className="etiquette">Acompte (% du devis)</span>
+                <input name="pourcentage" type="number" min={1} max={99} step="any" defaultValue={acomptes.length ? Math.min(30, Math.floor((resteHt / Number(d.total_ht)) * 100)) : 30} className="champ w-28" required />
+              </label>
+            </FormulaireAction>
+          )}
+        </section>
       )}
       {d.facture_id || !peutEcrire ? (
         <p className="carte text-sm">{d.facture_id ? "Ce devis a été converti en facture : il n'est plus modifiable." : "Accès en lecture seule."}</p>

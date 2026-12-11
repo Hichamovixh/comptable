@@ -1,0 +1,4 @@
+ligne 12: ERROR:  Émettez ou supprimez d'abord la facture d'acompte en brouillon
+ligne 14: ERROR:  Les acomptes dépasseraient le montant du devis (déjà 1530.00 HT)
+ligne 15: ERROR:  Pourcentage d'acompte entre 0 et 100 % exclus
+ligne 24: ERROR:  Devis déjà facturé : plus d'acompte possible

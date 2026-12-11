@@ -72,7 +72,7 @@ export default async function DocumentPartage(props: PageProps<"/p/[jeton]">) {
         <a href={`/p/${jeton}/pdf`} className="btn-primaire">Télécharger le PDF</a>
       </div>
       <DocumentImprimable
-        titre={avoir ? "Avoir" : "Facture"}
+        titre={avoir ? "Avoir" : f.est_acompte ? "Facture d'acompte" : "Facture"}
         numero={f.numero ?? ""}
         emetteur={emetteur}
         client={client}

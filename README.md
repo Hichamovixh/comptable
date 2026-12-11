@@ -19,6 +19,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | **Relances** | 3 paliers (J+3 courtois, J+15 ferme avec pénalités et 40 €, J+30 avant recouvrement), liste « à relancer » et encart sur le tableau de bord, relance en un clic (messagerie, email direct, ou notée par téléphone/courrier), relances automatiques optionnelles, historique |
 | **Envoi et signature** | Bouton « Envoyer » : lien sécurisé unique (sans compte pour le client), message prêt, ouverture dans la messagerie, WhatsApp ou envoi direct avec le Factur-X joint (si Resend est configuré). Page client : consultation, téléchargement du PDF, **acceptation du devis en ligne** (« Bon pour accord », nom, date, IP) ou refus motivé. Suivi : envoyé le, consulté N fois, accepté par |
 | **Saisie rapide** | Client créé directement depuis le devis/la facture (recherche dans l'annuaire officiel par nom ou SIREN), puis réutilisé partout ; catalogue de prestations mémorisé automatiquement (prix, unité, TVA proposés à la frappe) ; « Reprendre le dernier » recopie les lignes de la dernière facture du client ; fiche client avec historique, CA et reste dû |
+| **Acomptes** | Facture d'acompte depuis un devis (% au choix, une ligne par taux de TVA, Factur-X type 386), plusieurs acomptes plafonnés au montant du devis, facture de solde qui déduit automatiquement chaque acompte émis : CA, TVA et créance client exacts |
 | Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
 | Factures | Brouillon → émission (numéro continu `FA-AAAA-0001` attribué en base, chronologie contrôlée), document figé, avoirs, duplication, encaissements partiels, retards, relance email pré-rédigée |
 | **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré à l'émission puis **archivé une seule fois** (stockage inaltérable). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
@@ -40,7 +41,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md).
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql` et `0010_cloture.sql` (ou `supabase db push`, dans l'ordre des numéros).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql` et `0011_acomptes.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash

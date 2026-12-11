@@ -23,7 +23,7 @@ export default async function ImprimerFacture(props: PageProps<"/imprimer/factur
 
   return (
     <DocumentImprimable
-      titre={avoir ? "Avoir" : "Facture"}
+      titre={avoir ? "Avoir" : f.est_acompte ? "Facture d'acompte" : "Facture"}
       numero={f.numero ?? "BROUILLON"}
       filigrane={f.statut === "brouillon" ? "BROUILLON — document sans valeur, non numéroté" : undefined}
       emetteur={emetteur}

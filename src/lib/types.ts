@@ -93,6 +93,7 @@ export type Facture = Totaux & {
   entreprise_id?: string;
   client_id: string;
   type: "facture" | "avoir";
+  est_acompte?: boolean;
   facture_origine_id: string | null;
   devis_id: string | null;
   numero: string | null;

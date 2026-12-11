@@ -56,6 +56,7 @@ export default async function PageFactures(props: PageProps<"/factures">) {
                     {f.numero ?? "Brouillon"}
                   </Link>
                   {f.type === "avoir" && <span className="ml-1 text-xs text-discret">(avoir)</span>}
+                  {f.est_acompte && <span className="ml-1 text-xs text-discret">(acompte)</span>}
                 </td>
                 <td>{dateFr(f.date_emission)}</td>
                 <td>{dateFr(f.date_echeance)}</td>

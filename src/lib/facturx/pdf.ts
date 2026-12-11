@@ -60,7 +60,8 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
   const polices = p.dossierPolices ?? path.join(process.cwd(), "assets", "polices");
   const avoir = f.type === "avoir";
   const franchise = e.regime_tva === "franchise";
-  const titre = `${avoir ? "Avoir" : "Facture"} ${f.numero}`;
+  const nomDoc = avoir ? "Avoir" : f.est_acompte ? "Facture d'acompte" : "Facture";
+  const titre = `${nomDoc} ${f.numero}`;
   const date = f.emise_le ? new Date(f.emise_le) : new Date(`${f.date_emission}T12:00:00Z`);
 
   const doc = new PDFDocument({
@@ -116,7 +117,7 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
   for (const l of [e.adresse, `${e.code_postal} ${e.ville}`.trim(), e.email, e.telephone]) if (l) doc.text(l, { width: L / 2 });
   const yGauche = doc.y;
 
-  doc.fillColor(NOIR).font("B").fontSize(20).text(avoir ? "AVOIR" : "FACTURE", G + L / 2, G, { width: L / 2, align: "right" });
+  doc.fillColor(NOIR).font("B").fontSize(f.est_acompte ? 16 : 20).text(nomDoc.toUpperCase(), G + L / 2, G, { width: L / 2, align: "right" });
   doc.font("B").fontSize(10).text(`N° ${f.numero}`, { width: L / 2, align: "right" });
   doc.font("R").fontSize(9).text(`Date : ${dateFr(f.date_emission)}`, { width: L / 2, align: "right" });
   for (const [k, v] of p.infos) doc.text(txt(`${k} : ${v}`), { width: L / 2, align: "right" });

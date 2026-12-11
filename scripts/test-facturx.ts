@@ -77,6 +77,24 @@ const cas: { nom: string; f: Facture; e: Entreprise; c: Client; origine?: { nume
       })),
     ),
   },
+  {
+    nom: "05-facture-acompte",
+    e: entreprise, c: client,
+    f: facture([
+      { designation: "Acompte de 30 % sur devis DE-2026-0001 — Refonte site (TVA 5.5 %)", quantite: 1, unite: "", prix_unitaire_ht: 30, taux_tva: 5.5 },
+      { designation: "Acompte de 30 % sur devis DE-2026-0001 — Refonte site (TVA 20 %)", quantite: 1, unite: "", prix_unitaire_ht: 1500, taux_tva: 20 },
+    ], { numero: "FA-2026-0005", est_acompte: true }),
+  },
+  {
+    nom: "06-facture-solde-apres-acompte",
+    e: entreprise, c: client,
+    f: facture([
+      { designation: "Développement", quantite: 10, unite: "j", prix_unitaire_ht: 500, taux_tva: 20 },
+      { designation: "Livre", quantite: 2, unite: "u", prix_unitaire_ht: 50, taux_tva: 5.5 },
+      { designation: "Déduction acompte FA-2026-0005 du 20/11/2026 (TVA 5.5 %)", quantite: 1, unite: "", prix_unitaire_ht: -30, taux_tva: 5.5 },
+      { designation: "Déduction acompte FA-2026-0005 du 20/11/2026 (TVA 20 %)", quantite: 1, unite: "", prix_unitaire_ht: -1500, taux_tva: 20 },
+    ], { numero: "FA-2026-0006" }),
+  },
 ];
 
 (async () => {
