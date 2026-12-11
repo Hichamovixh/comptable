@@ -69,7 +69,7 @@ export function ChoixClient({ clients, valeur }: { clients: Client[]; valeur?: s
       </div>
       {client && (
         <p className="text-xs text-discret">
-          {[client.adresse, `${client.code_postal} ${client.ville}`.trim(), client.siren && `SIREN ${client.siren}`, client.email].filter(Boolean).join(" · ") || "Coordonnées à compléter dans la fiche client"}
+          {[client.adresse, `${client.code_postal ?? ""} ${client.ville ?? ""}`.trim(), client.siren && `SIREN ${client.siren}`, client.email].filter(Boolean).join(" · ") || "Coordonnées à compléter dans la fiche client"}
         </p>
       )}
 

@@ -29,7 +29,7 @@ export default async function TableauDeBord() {
   const ex = exerciceCourant(entreprise, jour);
   const t = trimestre(Number(jour.slice(0, 4)), Math.floor((Number(jour.slice(5, 7)) - 1) / 3) + 1);
 
-  const [{ data: sEx }, { data: sTout }, { data: fData }, { count: nbClients }, { data: dData }, { data: tva }] = await Promise.all([
+  const [{ data: sEx }, { data: sTout }, { data: fData }, { count: nbClients }, { data: dData }, { data: tva }, { data: rel }] = await Promise.all([
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: ex.debut, p_fin: ex.fin }),
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: "1900-01-01", p_fin: jour }),
     supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture"),
@@ -38,7 +38,9 @@ export default async function TableauDeBord() {
     entreprise.regime_tva === "franchise"
       ? Promise.resolve({ data: [] })
       : supabase.rpc("synthese_tva", { p_entreprise: entreprise.id, p_debut: t.debut, p_fin: t.fin }),
+    supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id }),
   ]);
+  const aRelancer = ((rel ?? []) as unknown[]).length;
 
   const soldesEx = (sEx ?? []) as Solde[];
   const soldesTout = (sTout ?? []) as Solde[];
@@ -77,6 +79,14 @@ export default async function TableauDeBord() {
           </>
         )}
       </div>
+
+      {peutEcrire && aRelancer > 0 && (
+        <Link href="/relances" className="carte flex items-center gap-3 border-danger text-sm hover:opacity-90">
+          <span aria-hidden className="text-lg">⏰</span>
+          <span className="mr-auto"><strong>{aRelancer} facture(s) à relancer</strong> — messages prêts, un clic par client.</span>
+          <span className="text-accent">Relancer →</span>
+        </Link>
+      )}
 
       {peutEcrire && etapes.some((e) => !e.fait) && (
         <div className="carte">

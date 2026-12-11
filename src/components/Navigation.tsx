@@ -14,6 +14,8 @@ export const GROUPES: Groupe[] = [
       { href: "/tableau-de-bord", label: "Tableau de bord", icone: "◧" },
       { href: "/devis", label: "Devis", icone: "✎" },
       { href: "/factures", label: "Factures", icone: "▤" },
+      { href: "/factures/recurrentes", label: "Récurrentes", icone: "↻" },
+      { href: "/relances", label: "Relances", icone: "⏰" },
       { href: "/clients", label: "Clients", icone: "☺" },
       { href: "/catalogue", label: "Catalogue", icone: "☰" },
     ],
@@ -48,7 +50,15 @@ function actif(chemin: string, href: string): boolean {
   return chemin === href || chemin.startsWith(`${href}/`);
 }
 
+const TOUS = () => GROUPES.flatMap((g) => g.liens.map((l) => l.href));
+
+/** Lien actif = préfixe le plus long correspondant au chemin. */
+function lienActif(chemin: string): string | undefined {
+  return TOUS().filter((h) => actif(chemin, h)).sort((a, b) => b.length - a.length)[0];
+}
+
 function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
+  const courant = lienActif(chemin);
   return (
     <div className="space-y-3">
       {GROUPES.map((g) => (
@@ -56,7 +66,7 @@ function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
           <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-discret">{g.titre}</p>
           <ul className="space-y-0.5">
             {g.liens.map((l) => {
-              const a = actif(chemin, l.href);
+              const a = l.href === courant;
               return (
                 <li key={l.href}>
                   <Link
@@ -82,7 +92,8 @@ function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
 export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNode }) {
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
-  const courant = GROUPES.flatMap((g) => g.liens).find((l) => actif(chemin, l.href));
+  const hrefCourant = lienActif(chemin);
+  const courant = GROUPES.flatMap((g) => g.liens).find((l) => l.href === hrefCourant);
 
   return (
     <>

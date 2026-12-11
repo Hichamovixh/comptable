@@ -24,6 +24,7 @@ export type Entreprise = {
   abonnement_statut: "essai" | "actif" | "impaye" | "annule";
   abonnement_fin: string | null;
   stripe_customer_id?: string | null;
+  relances_auto?: boolean;
   raison_sociale: string;
   forme_juridique: string;
   capital: number;

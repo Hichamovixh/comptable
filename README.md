@@ -13,6 +13,8 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
 | Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
+| **Factures récurrentes** | Mensuel, trimestriel ou annuel, jour fixe, date de fin ; « {periode} » remplacé automatiquement (« décembre 2026 », « T1 2027 ») ; émission et envoi automatiques ou brouillon à valider ; rattrapage si une exécution est manquée, sans doublon ; « Rendre récurrente » depuis une facture ; revenu récurrent mensuel affiché |
+| **Relances** | 3 paliers (J+3 courtois, J+15 ferme avec pénalités et 40 €, J+30 avant recouvrement), liste « à relancer » et encart sur le tableau de bord, relance en un clic (messagerie, email direct, ou notée par téléphone/courrier), relances automatiques optionnelles, historique |
 | **Envoi et signature** | Bouton « Envoyer » : lien sécurisé unique (sans compte pour le client), message prêt, ouverture dans la messagerie, WhatsApp ou envoi direct avec le Factur-X joint (si Resend est configuré). Page client : consultation, téléchargement du PDF, **acceptation du devis en ligne** (« Bon pour accord », nom, date, IP) ou refus motivé. Suivi : envoyé le, consulté N fois, accepté par |
 | **Saisie rapide** | Client créé directement depuis le devis/la facture (recherche dans l'annuaire officiel par nom ou SIREN), puis réutilisé partout ; catalogue de prestations mémorisé automatiquement (prix, unité, TVA proposés à la frappe) ; « Reprendre le dernier » recopie les lignes de la dernière facture du client ; fiche client avec historique, CA et reste dû |
 | Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
@@ -33,7 +35,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 ## Installation
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql` et `0007_partage.sql` (ou `supabase db push`).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql` et `0008_recurrences_relances.sql` (ou `supabase db push`).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -44,6 +46,12 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Vérifications : `npm test` (lecture des relevés, suggestions, états financiers), `npm run typecheck`, `npx eslint`, `npm run build`.
 Factur-X : `npm run test:facturx` (Java 17+ et Maven requis ; télécharge Mustang dans `.outils/`, génère 4 cas — multi-taux avec remise, avoir, franchise + client étranger, 3 pages — et exige 0 erreur).
 Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test`.
+
+## Tâche quotidienne
+
+`/api/cron/quotidien` (planifiée dans `vercel.json`, 5 h 17 UTC) génère les factures récurrentes dues, envoie celles en
+envoi automatique et les relances automatiques. Elle exige `CRON_SECRET` (Vercel l'envoie automatiquement), `SUPABASE_SECRET_KEY`
+et, pour les emails, `RESEND_API_KEY` + `EMAIL_EXPEDITEUR`. Idempotente : une double exécution ne crée aucun doublon.
 
 ## Feuille de route pour la commercialisation
 

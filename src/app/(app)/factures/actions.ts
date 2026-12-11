@@ -129,16 +129,3 @@ export async function supprimerPaiement(id: string): Promise<EtatAction> {
     if (error) throw new Error(error.message);
   });
 }
-
-export async function marquerRelance(id: string): Promise<EtatAction> {
-  return executer(async () => {
-    const { supabase, entreprise } = await contexteEcriture();
-    const { error } = await supabase
-      .from("factures")
-      .update({ derniere_relance: new Date().toISOString().slice(0, 10) })
-      .eq("id", id)
-      .eq("entreprise_id", entreprise.id);
-    if (error) throw new Error(error.message);
-    return { ok: "Relance notée" };
-  });
-}

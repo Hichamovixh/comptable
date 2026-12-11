@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoutonEnvoyer } from "@/components/BoutonEnvoyer";
+import { BoutonRelancer } from "@/components/BoutonRelancer";
 import { FormFacture } from "@/components/FormFacture";
+import { niveauDu, PALIERS } from "@/lib/relances";
 import { etatPartage } from "../../documents/envoi";
+import { creerModeleDepuisFacture } from "../recurrentes/actions";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
@@ -14,7 +17,6 @@ import {
   creerAvoir,
   dupliquerFacture,
   emettreFacture,
-  marquerRelance,
   modifierFacture,
   supprimerBrouillon,
   supprimerPaiement,
@@ -29,20 +31,6 @@ const MODES: Record<string, string> = {
   compensation: "Compensation (avoir)",
   autre: "Autre",
 };
-
-function lienRelance(f: FactureAvecPaiements, reste: number, raison: string): string {
-  const sujet = `Relance facture ${f.numero}`;
-  const corps = [
-    "Bonjour,",
-    "",
-    `Sauf erreur de notre part, la facture ${f.numero} du ${dateFr(f.date_emission)}, échue le ${dateFr(f.date_echeance)}, reste impayée pour un montant de ${eur(reste)}.`,
-    "Pourriez-vous procéder à son règlement dans les meilleurs délais ? Si le paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.",
-    "",
-    "Bien cordialement,",
-    raison,
-  ].join("\n");
-  return `mailto:${encodeURIComponent(f.clients?.email ?? "")}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
-}
 
 export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const { id } = await props.params;
@@ -110,6 +98,9 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
             <FormulaireAction action={dupliquerFacture.bind(null, f.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
           )}
           {peutEcrire && f.type === "facture" && (
+            <FormulaireAction action={creerModeleDepuisFacture.bind(null, f.id)} libelle="Rendre récurrente" variante="normal">{null}</FormulaireAction>
+          )}
+          {peutEcrire && f.type === "facture" && (
             <FormulaireAction action={creerAvoir.bind(null, f.id)} libelle="Créer un avoir" variante="normal" confirmation="Créer un avoir (brouillon) sur cette facture ?">{null}</FormulaireAction>
           )}
         </div>
@@ -174,14 +165,17 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
               </div>
             </FormulaireAction>
           )}
-          {etat === "en_retard" && peutEcrire && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-bord pt-3 text-sm">
-              <span className="text-danger">Échue depuis le {dateFr(f.date_echeance)}.</span>
-              {f.derniere_relance && <span className="text-discret">Dernière relance : {dateFr(f.derniere_relance)}.</span>}
-              <a href={lienRelance(f, reste, entreprise.raison_sociale)} className="btn">Relancer par email</a>
-              <FormulaireAction action={marquerRelance.bind(null, f.id)} libelle="Noter la relance" variante="normal">{null}</FormulaireAction>
-            </div>
-          )}
+          {etat === "en_retard" && peutEcrire && (() => {
+            const jours = Math.floor((Date.parse(jour) - Date.parse(String(f.date_echeance))) / 86_400_000);
+            const n = niveauDu(jours);
+            return (
+              <div className="flex flex-wrap items-center gap-2 border-t border-bord pt-3 text-sm">
+                <span className="text-danger">Échue depuis le {dateFr(f.date_echeance)} ({jours} j).</span>
+                {f.derniere_relance && <span className="text-discret">Dernière relance : {dateFr(f.derniere_relance)}.</span>}
+                {n > 0 && <BoutonRelancer factureId={f.id} niveau={n as 1 | 2 | 3} libelle={`Relancer — ${PALIERS[n as 1 | 2 | 3].nom.toLowerCase()}`} />}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

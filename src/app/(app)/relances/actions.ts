@@ -1,0 +1,96 @@
+"use server";
+
+import { executer } from "@/lib/action";
+import { contexteEcriture, texte } from "@/lib/auth";
+import { emailConfigure, envoyerEmail } from "@/lib/email";
+import { origine } from "@/lib/origine";
+import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
+import type { EtatAction } from "@/lib/types";
+
+export type PreparationRelance = { sujet: string; corps: string; destinataire: string; direct: boolean };
+
+function niveauValide(n: number): NiveauRelance {
+  if (n !== 1 && n !== 2 && n !== 3) throw new Error("Niveau de relance invalide");
+  return n;
+}
+
+export async function preparerRelance(factureId: string, niveau: number): Promise<PreparationRelance | { erreur: string }> {
+  try {
+    const n = niveauValide(niveau);
+    const { supabase, entreprise } = await contexteEcriture();
+    const { data, error } = await supabase
+      .from("factures")
+      .select("numero, date_emission, date_echeance, total_ttc, client_snapshot, clients(email, est_professionnel), paiements(montant)")
+      .eq("id", factureId)
+      .eq("entreprise_id", entreprise.id)
+      .eq("statut", "emise")
+      .single();
+    if (error || !data) throw new Error("Facture introuvable");
+    const f = data as unknown as {
+      numero: string; date_emission: string; date_echeance: string; total_ttc: number;
+      client_snapshot: { email?: string; est_professionnel?: boolean } | null;
+      clients: { email: string; est_professionnel: boolean } | null; paiements: { montant: number }[];
+    };
+    const { data: jeton } = await supabase.rpc("creer_partage", { p_type: "facture", p_document: factureId });
+    const infos = {
+      numero: f.numero,
+      dateEmission: f.date_emission,
+      echeance: f.date_echeance,
+      reste: Number(f.total_ttc) - f.paiements.reduce((t, p) => t + Number(p.montant), 0),
+      entreprise: entreprise.raison_sociale,
+      lien: jeton ? `${await origine()}/p/${jeton}` : undefined,
+      iban: entreprise.iban || undefined,
+      tauxPenalites: entreprise.taux_penalites,
+      professionnel: f.clients?.est_professionnel ?? f.client_snapshot?.est_professionnel ?? true,
+    };
+    return {
+      sujet: sujetRelance(n, infos),
+      corps: texteRelance(n, infos),
+      destinataire: f.clients?.email || f.client_snapshot?.email || "",
+      direct: emailConfigure(),
+    };
+  } catch (e) {
+    return { erreur: e instanceof Error ? e.message : "Préparation impossible" };
+  }
+}
+
+export async function noterRelance(factureId: string, niveau: number, canal: "messagerie" | "manuel", destinataire: string): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const { error } = await supabase.rpc("enregistrer_relance", {
+      p_facture: factureId,
+      p_niveau: niveauValide(niveau),
+      p_canal: canal,
+      p_destinataire: destinataire.slice(0, 200),
+    });
+    if (error) throw new Error(error.message);
+    return { ok: "Relance enregistrée" };
+  });
+}
+
+export async function envoyerRelance(factureId: string, niveau: number, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise, email } = await contexteEcriture();
+    const a = texte(fd, "a", 200);
+    await envoyerEmail({
+      a,
+      sujet: texte(fd, "sujet", 200),
+      texte: texte(fd, "corps", 6000),
+      repondreA: entreprise.email || email,
+      nomExpediteur: entreprise.raison_sociale,
+    });
+    const { error } = await supabase.rpc("enregistrer_relance", { p_facture: factureId, p_niveau: niveauValide(niveau), p_canal: "email", p_destinataire: a });
+    if (error) throw new Error(error.message);
+    return { ok: `Relance envoyée à ${a}` };
+  });
+}
+
+export async function basculerRelancesAuto(actif: boolean): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise, estAdmin } = await contexteEcriture();
+    if (!estAdmin) throw new Error("Réservé aux administrateurs");
+    const { error } = await supabase.from("entreprises").update({ relances_auto: actif }).eq("id", entreprise.id);
+    if (error) throw new Error(error.message);
+    return { ok: actif ? "Relances automatiques activées" : "Relances automatiques désactivées" };
+  });
+}
