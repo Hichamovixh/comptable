@@ -1,0 +1,5 @@
+ligne 9: ERROR:  Les trajets ont changé pendant le calcul : rechargez la page
+ligne 13: ERROR:  Trajet déjà inclus dans une note de frais : supprimez d'abord la dépense correspondante
+ligne 14: ERROR:  Trajet déjà inclus dans une note de frais : supprimez d'abord la dépense correspondante
+ligne 15: ERROR:  Aucun trajet à rembourser sur la période
+ligne 21: ERROR:  Véhicule introuvable
