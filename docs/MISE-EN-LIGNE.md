@@ -72,6 +72,13 @@ Tâche quotidienne (factures récurrentes, relances) : déjà planifiée par `ve
 3. Vercel : `RESEND_API_KEY` et `EMAIL_EXPEDITEUR` (ex. `Factures <factures@mail.votredomaine.fr>`), redéployez.
 4. Testez « Envoyer » sur une facture vers votre propre adresse ; vérifiez qu'elle n'arrive pas en spam.
 
+## 7. Lecture automatique des justificatifs (Claude) — facultatif
+
+1. https://console.anthropic.com → **API Keys** → créez une clé dédiée à l'application (et une limite de dépense mensuelle dans **Limits**).
+2. Vercel : ajoutez `ANTHROPIC_API_KEY` (serveur uniquement), redéployez.
+3. Dépenses → déposez une photo de ticket : les champs se remplissent ; vérifiez puis enregistrez.
+   Coût indicatif : de l'ordre d'un à deux centimes par justificatif (modèle Claude Opus 5.5, effort faible).
+
 ## En cas de problème
 
 - **Page blanche / erreur 500** : Vercel → Deployments → votre déploiement → **Logs**, copiez le message.

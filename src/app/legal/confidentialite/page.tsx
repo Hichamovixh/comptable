@@ -45,6 +45,7 @@ export default function Confidentialite() {
         <li>Supabase : base de données, authentification et stockage des fichiers, hébergés dans l'Union européenne.</li>
         <li>Vercel : hébergement de l'application ; société américaine, transferts encadrés par le Data Privacy Framework et des clauses contractuelles types.</li>
         <li>Stripe : paiement des abonnements.</li>
+        <li>Anthropic (modèle Claude) : lecture automatique des justificatifs déposés, uniquement si la fonction est activée ; le document est transmis pour en extraire les montants.</li>
         <li>[Prestataire d'envoi d'emails] et [plateforme agréée de facturation électronique] : à compléter lors de leur mise en service.</li>
       </ul>
       <p>Le Client est informé de tout changement de sous-traitant ultérieur et peut s'y opposer en résiliant.</p>

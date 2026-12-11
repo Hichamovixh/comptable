@@ -1,6 +1,7 @@
 import { FormDepense } from "@/components/FormDepense";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
+import { lectureConfiguree } from "@/lib/lecture-justificatif";
 import { dateFr, eur } from "@/lib/format";
 import type { Compte, Depense } from "@/lib/types";
 import { creerDepense, marquerDepensePayee, supprimerDepense } from "./actions";
@@ -35,7 +36,7 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
         <a className="btn" href={`/depenses?annee=${annee - 1}`}>← {annee - 1}</a>
         <a className="btn" href={`/depenses?annee=${annee + 1}`}>{annee + 1} →</a>
       </div>
-      {peutEcrire && <FormDepense action={creerDepense} comptes={comptes} franchise={entreprise.regime_tva === "franchise"} />}
+      {peutEcrire && <FormDepense action={creerDepense} comptes={comptes} franchise={entreprise.regime_tva === "franchise"} lectureAuto={lectureConfiguree()} />}
       <div className="flex flex-wrap gap-4 text-sm">
         <span>Total HT : <strong>{eur(totalHt)}</strong></span>
         <span>TVA : <strong>{eur(totalTva)}</strong></span>
