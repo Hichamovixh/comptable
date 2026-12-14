@@ -86,7 +86,7 @@ test("envoi du devis : lien sécurisé copié", async () => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await ouvrir(page, `/devis/${devisId}`);
   await page.getByRole("button", { name: /Envoyer/ }).click();
-  const champLien = page.getByLabel("Lien", { exact: true });
+  const champLien = page.getByLabel(/^Lien sécurisé/);
   await expect(champLien).toHaveValue(/\/p\/[A-Za-z0-9_-]+$/);
   lienPublic = await champLien.inputValue();
   await page.getByRole("button", { name: "Copier" }).click();
