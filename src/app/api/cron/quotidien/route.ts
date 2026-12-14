@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { adresseSite } from "@/lib/adresse-site";
 import { emailConfigure, envoyerEmail } from "@/lib/email";
 import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
 import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
@@ -35,7 +36,17 @@ type Ligne = FactureArchivable & { clients: Client; entreprises: Entreprise };
 export async function GET(request: NextRequest) {
   if (!autorise(request)) return new NextResponse("Non autorisé", { status: 401 });
   const admin = supabaseAdmin();
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin).replace(/\/$/, "");
+  // Liens envoyés aux clients : adresse configurée (obligatoire en production, jamais l'en-tête Host)
+  const production = process.env.NODE_ENV === "production";
+  let base: string;
+  try {
+    base = process.env.NEXT_PUBLIC_SITE_URL || production
+      ? adresseSite(process.env.NEXT_PUBLIC_SITE_URL, production)
+      : request.nextUrl.origin;
+  } catch (e) {
+    console.error("Tâche quotidienne", e);
+    return NextResponse.json({ erreur: e instanceof Error ? e.message : "Adresse du site" }, { status: 500 });
+  }
   const bilan = { factures_generees: 0, factures_envoyees: 0, relances_envoyees: 0, erreurs: [] as string[] };
   let emails = 0;
 

@@ -27,9 +27,13 @@ sans eux, l'application fonctionne (pas de paiement d'abonnement, envois via la 
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | clé `sb_publishable_…` |
    | `SUPABASE_SECRET_KEY` | clé `sb_secret_…` (indispensable : archivage des factures Factur-X par le serveur, tâche quotidienne, abonnements) |
    | `CRON_SECRET` | une longue chaîne aléatoire (ex. générée par un gestionnaire de mots de passe, 40 caractères) |
+   | `NEXT_PUBLIC_SITE_URL` | **obligatoire** : adresse publique du site, ex. `https://<votre-app>.vercel.app` (sans `/` final) |
 
-3. **Deploy**. Notez l'adresse obtenue (`https://….vercel.app`), puis ajoutez la variable
-   `NEXT_PUBLIC_SITE_URL` = cette adresse et redéployez (**Deployments → … → Redeploy**).
+3. **Deploy**. Si l'adresse définitive n'est connue qu'après le premier déploiement (`https://….vercel.app`),
+   renseignez alors `NEXT_PUBLIC_SITE_URL` = cette adresse et redéployez (**Deployments → … → Redeploy**) : la variable
+   est intégrée à la compilation. Sans elle, l'application refuse en production de construire les liens (confirmation
+   d'email, liens de partage, Stripe) et l'erreur « NEXT_PUBLIC_SITE_URL manquante » apparaît dans les logs : l'adresse
+   n'est jamais déduite des en-têtes de la requête, qu'un visiteur peut falsifier.
 4. **Settings → Functions → Function Region** : choisissez Paris (`cdg1`) ou Francfort (`fra1`), au plus près de la base.
 
 ## 3. Relier l'authentification au site
@@ -90,6 +94,6 @@ Au-delà, l'utilisateur voit « Limite quotidienne atteinte… ». Pour ajuster 
 ## En cas de problème
 
 - **Page blanche / erreur 500** : Vercel → Deployments → votre déploiement → **Logs**, copiez le message.
-- **« Variables manquantes »** : une variable d'environnement est absente ou mal nommée ; redéployez après correction.
+- **« Variables manquantes »** / **« NEXT_PUBLIC_SITE_URL manquante »** : une variable d'environnement est absente ou mal nommée ; redéployez après correction.
 - **Lien de confirmation qui ramène à la connexion** : vérifiez Site URL et Redirect URLs (étape 3).
 - **Erreur lors d'une migration** : n'exécutez pas les suivantes, envoyez le message exact.
