@@ -406,3 +406,52 @@ end;
 $$;
 create trigger operations_bancaires_coherence before update on public.operations_bancaires
   for each row execute function public.operations_bancaires_coherence();
+
+-- ---------------------------------------------------------------------
+-- 12. Page publique : ni identifiants internes (client, devis, facture
+--     d'origine, entreprise), ni réglages internes de l'entreprise.
+-- ---------------------------------------------------------------------
+create or replace function public.document_public(p_jeton text, p_compter boolean default true)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  p public.partages; v_doc jsonb; v_ent jsonb; v_client jsonb; v_origine jsonb;
+  v_internes text[] := array['id', 'entreprise_id', 'created_by', 'created_at', 'updated_at', 'plan', 'essai_fin',
+    'stripe_customer_id', 'stripe_subscription_id', 'abonnement_statut', 'abonnement_fin', 'relances_auto',
+    'prefixe_devis', 'prefixe_facture', 'debut_exercice', 'fin_exercice', 'regime_fiscal'];
+begin
+  if p_jeton is null or length(p_jeton) < 20 then return null; end if;
+  select * into p from public.partages where jeton = p_jeton;
+  if not found then return null; end if;
+
+  if p.type = 'devis' then
+    select to_jsonb(d) - array['id', 'entreprise_id', 'client_id', 'reponse_ip', 'created_at'], to_jsonb(c)
+      into v_doc, v_client
+      from public.devis d join public.clients c on c.id = d.client_id where d.id = p.document_id;
+  else
+    select to_jsonb(f) - array['id', 'entreprise_id', 'client_id', 'devis_id', 'facture_origine_id', 'facturx_path',
+                               'derniere_relance', 'created_at'],
+           coalesce(f.client_snapshot, to_jsonb(c)),
+           (select jsonb_build_object('numero', o.numero, 'date_emission', o.date_emission) from public.factures o where o.id = f.facture_origine_id)
+      into v_doc, v_client, v_origine
+      from public.factures f join public.clients c on c.id = f.client_id
+      where f.id = p.document_id and f.statut = 'emise';
+    if v_doc is not null then
+      if jsonb_typeof(v_doc->'client_snapshot') = 'object' then
+        v_doc := jsonb_set(v_doc, '{client_snapshot}', (v_doc->'client_snapshot') - array['id', 'entreprise_id', 'created_at']);
+      end if;
+      if jsonb_typeof(v_doc->'societe_snapshot') = 'object' then
+        v_doc := jsonb_set(v_doc, '{societe_snapshot}', (v_doc->'societe_snapshot') - v_internes);
+      end if;
+    end if;
+  end if;
+  if v_doc is null then return null; end if;
+
+  select to_jsonb(e) - v_internes into v_ent from public.entreprises e where e.id = p.entreprise_id;
+
+  if p_compter then
+    update public.partages set vues = vues + 1, vu_le = coalesce(vu_le, now()) where id = p.id;
+  end if;
+  return jsonb_build_object('type', p.type, 'document', v_doc, 'entreprise', v_ent,
+                            'client', v_client - array['id', 'entreprise_id', 'created_at'], 'origine', v_origine);
+end;
+$$;
