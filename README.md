@@ -45,7 +45,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md).
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql`, `0013_immobilisations.sql` et `0014_tva_internationale.sql` (ou `supabase db push`, dans l'ordre des numéros).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql`, `0013_immobilisations.sql`, `0014_tva_internationale.sql` et `0015_jetons_partage_pgcrypto.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
@@ -54,7 +54,16 @@ Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MIS
    ```
 
 Intégration continue (`.github/workflows/ci.yml`, à chaque push) : types, lint, tests unitaires, cohérence code ↔ base,
-build, migrations + scénarios de sécurité sur PostgreSQL 17, validation Factur-X.
+build, migrations + scénarios de sécurité sur PostgreSQL 17, validation Factur-X, et **test de bout en bout** (job `e2e`) :
+pile Supabase locale (`supabase start`, configuration `supabase/config.toml`, confirmation d'email désactivée pour cette
+pile uniquement) + application compilée + Playwright (`e2e/`).
+
+- `npm run test:e2e` : parcours complet dans un navigateur (inscription, entreprise, paramètres, devis avec nouveau client,
+  acceptation en ligne sans compte, facture, émission, Factur-X, encaissement, dépense avec justificatif, import CSV et
+  rapprochement, FEC, isolement entre deux comptes, tâche quotidienne). En local : `supabase start`, puis
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`)
+  et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
+  si elle ne tourne pas déjà sur le port 3000).
 
 - `npm run test:coherence` : vérifie sans base de données que chaque appel de fonction SQL, table, colonne, filtre et jointure
   utilisé par le code existe dans les migrations (et signale les jointures ambiguës).

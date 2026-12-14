@@ -3,6 +3,8 @@
 # exécute chaque scénario et compare ses erreurs à l'attendu (garde-fous qui DOIVENT refuser).
 # Usage : PGHOST=… PGUSER=postgres PGPASSWORD=… bash scripts/tester-sql.sh [--maj]
 set -euo pipefail
+# Sans les NOTICE (ex. « extension pgcrypto already exists » : préinstallée comme sur Supabase)
+export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 TESTS="$RACINE/supabase/tests"
 ATTENDU="$TESTS/attendu"

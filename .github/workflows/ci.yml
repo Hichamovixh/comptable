@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "ci/**"]
   pull_request:
 
 permissions:
@@ -67,3 +67,60 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm run test:facturx
+
+  e2e:
+    name: Bout en bout (pile Supabase locale + Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Pile locale jetable : secret de test sans valeur hors de la CI
+      CRON_SECRET: cron-secret-e2e-ci
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - run: npm ci
+      - name: Démarrer Supabase (migrations supabase/migrations/0001… appliquées dans l'ordre)
+        run: supabase start
+      - name: Variables de la pile locale (clés de démonstration publiques)
+        run: |
+          supabase status -o env 2>/dev/null > "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY" && test -n "$SECRET_KEY"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Démarrer l'application
+        run: |
+          nohup npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null "$E2E_BASE_URL/login" && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/app.log"; exit 1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          mkdir -p e2e-journaux
+          cp "$RUNNER_TEMP/app.log" e2e-journaux/ 2>/dev/null || true
+          for c in $(docker ps -a --format '{{.Names}}' | grep '^supabase_'); do docker logs "$c" > "e2e-journaux/$c.log" 2>&1 || true; done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-traces
+          path: |
+            test-results/
+            playwright-report/
+            e2e-journaux/
+          retention-days: 7
