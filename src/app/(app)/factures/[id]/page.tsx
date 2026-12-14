@@ -36,7 +36,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const { id } = await props.params;
   const { supabase, entreprise, peutEcrire } = await contexte();
   const [{ data }, { data: pData }, clients, articles] = await Promise.all([
-    supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
+    supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
     supabase.from("paiements").select("*").eq("facture_id", id).order("date_paiement"),
     listerClients(),
     listerArticles(),

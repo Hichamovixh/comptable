@@ -17,7 +17,7 @@ export default async function PageFactures(props: PageProps<"/factures">) {
   const { supabase, entreprise, peutEcrire } = await contexte();
   const { data, error } = await supabase
     .from("factures")
-    .select("*, paiements(montant), clients(nom, email)")
+    .select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)")
     .eq("entreprise_id", entreprise.id)
     .order("statut", { ascending: true })
     .order("date_emission", { ascending: false, nullsFirst: true })

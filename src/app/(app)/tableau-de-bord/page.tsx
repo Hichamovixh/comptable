@@ -34,7 +34,7 @@ export default async function TableauDeBord() {
   const [{ data: sEx }, { data: sTout }, { data: fData }, { count: nbClients }, { data: dData }, { data: tva }, { data: rel }] = await Promise.all([
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: ex.debut, p_fin: ex.fin }),
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: "1900-01-01", p_fin: jour }),
-    supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture"),
+    supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture"),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("entreprise_id", entreprise.id),
     supabase.from("devis").select("id, numero, total_ht, date_devis, validite_jours, clients(nom)").eq("entreprise_id", entreprise.id).eq("statut", "envoye").is("facture_id", null).order("date_devis"),
     entreprise.regime_tva === "franchise"

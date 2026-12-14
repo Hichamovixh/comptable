@@ -62,7 +62,11 @@ pile uniquement) + application compilée + Playwright (`e2e/`).
 
 - `npm run test:e2e` : parcours complet dans un navigateur (inscription, entreprise, paramètres, devis avec nouveau client,
   acceptation en ligne sans compte, facture, émission, Factur-X, encaissement, dépense avec justificatif, import CSV et
-  rapprochement, FEC, isolement entre deux comptes, tâche quotidienne). En local : `supabase start`, puis
+  rapprochement, FEC, isolement entre deux comptes, tâche quotidienne), complété par des parcours indépendants (un compte et
+  une entreprise chacun) : acompte 30 % → facture de solde → avoirs plafonnés (`acomptes-avoirs`), relances par palier et
+  factures récurrentes générées par la tâche quotidienne (`recurrences-relances`), clôture N-1 avec dotations, IS, verrouillage,
+  affectation et à-nouveaux du FEC (`cloture`), indemnités kilométriques (`trajets`), autoliquidation UE (`tva-internationale`),
+  expert-comptable en lecture seule (`equipe`) et import OFX (`banque-ofx`). En local : `supabase start`, puis
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`),
   `NEXT_PUBLIC_SITE_URL=http://localhost:3000` et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
   si elle ne tourne pas déjà sur le port 3000).

@@ -1,0 +1,3 @@
+ligne 27: ERROR:  Montant supérieur au reste dû (0.00)
+ligne 29: ERROR:  Montant supérieur au reste dû (600.00)
+ligne 34: ERROR:  Montant supérieur au reste dû (600.00)
