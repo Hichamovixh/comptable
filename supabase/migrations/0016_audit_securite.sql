@@ -166,3 +166,24 @@ end;
 $$;
 create trigger devis_reponse_garde before insert or update on public.devis
   for each row execute function public.devis_reponse_garde();
+
+-- ---------------------------------------------------------------------
+-- 5. Invitations : rattachement seulement pour une adresse email confirmée
+--    (sinon, si la confirmation est désactivée, n'importe qui s'inscrivant
+--    avec l'adresse invitée obtenait l'accès à l'entreprise).
+-- ---------------------------------------------------------------------
+create or replace function public.accepter_invitations()
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare v_email text; v_n integer;
+begin
+  select lower(email) into v_email from auth.users where id = auth.uid() and email_confirmed_at is not null;
+  if v_email is null then return 0; end if;
+  insert into public.membres (entreprise_id, user_id, role, email)
+  select i.entreprise_id, auth.uid(), i.role, v_email from public.invitations i where lower(i.email) = v_email
+  on conflict (entreprise_id, user_id) do nothing;
+  get diagnostics v_n = row_count;
+  delete from public.invitations where lower(email) = v_email;
+  return v_n;
+end;
+$$;
