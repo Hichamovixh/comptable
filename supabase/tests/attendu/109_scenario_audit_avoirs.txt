@@ -1,0 +1,3 @@
+ligne 15: ERROR:  Avoir supérieur au montant restant de la facture d'origine (480.00 sur 1200.00 TTC déjà crédités)
+ligne 19: ERROR:  Facture FA-2026-0001 déjà entièrement créditée par avoir
+ligne 21: ERROR:  Un avoir se rattache à une facture (pas à un avoir)

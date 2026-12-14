@@ -271,3 +271,45 @@ begin
   return new;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 9. Avoirs plafonnés : le cumul des avoirs émis sur une facture ne peut
+--    dépasser son montant (sinon CA, TVA collectée et créance négatifs).
+-- ---------------------------------------------------------------------
+create or replace function public.factures_avoir_plafond()
+returns trigger language plpgsql as $$
+declare v_total numeric; v_deja numeric;
+begin
+  if not (old.statut = 'brouillon' and new.statut = 'emise' and new.type = 'avoir') then return new; end if;
+  select total_ttc into v_total from public.factures where id = new.facture_origine_id;
+  select coalesce(sum(total_ttc), 0) into v_deja from public.factures
+    where facture_origine_id = new.facture_origine_id and type = 'avoir' and statut = 'emise' and id <> new.id;
+  if v_deja + new.total_ttc > v_total + 0.005 then
+    raise exception 'Avoir supérieur au montant restant de la facture d''origine (% sur % TTC déjà crédités)', v_deja, v_total;
+  end if;
+  return new;
+end;
+$$;
+create trigger factures_avoir_plafond before update on public.factures
+  for each row execute function public.factures_avoir_plafond();
+
+create or replace function public.creer_avoir(p_facture_id uuid)
+returns uuid language plpgsql security invoker set search_path = public as $$
+declare f public.factures; v_id uuid; v_deja numeric;
+begin
+  select * into f from public.factures where id = p_facture_id;
+  if not found then raise exception 'Facture introuvable'; end if;
+  if f.statut <> 'emise' or f.type <> 'facture' then
+    raise exception 'Un avoir se crée depuis une facture émise';
+  end if;
+  select coalesce(sum(total_ttc), 0) into v_deja from public.factures
+    where facture_origine_id = f.id and type = 'avoir' and statut = 'emise';
+  if v_deja >= f.total_ttc - 0.005 then
+    raise exception 'Facture % déjà entièrement créditée par avoir', f.numero;
+  end if;
+  insert into public.factures (entreprise_id, client_id, type, facture_origine_id, nature, objet, lignes, date_prestation)
+  values (f.entreprise_id, f.client_id, 'avoir', f.id, f.nature, 'Avoir sur facture ' || f.numero, f.lignes, f.date_prestation)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
