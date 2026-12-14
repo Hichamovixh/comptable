@@ -88,7 +88,8 @@ export default async function PageClient(props: PageProps<"/clients/[id]">) {
             <ChampsClient c={c} />
           </FormulaireAction>
         ) : (
-          <div className="mt-3"><ChampsClient c={c} /></div>
+          // Expert-comptable (lecture seule) : coordonnées consultables, non modifiables
+          <fieldset disabled className="mt-3"><ChampsClient c={c} /></fieldset>
         )}
       </details>
       {peutEcrire && (

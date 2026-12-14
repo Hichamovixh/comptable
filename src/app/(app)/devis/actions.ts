@@ -45,13 +45,15 @@ export async function modifierDevis(id: string, _: EtatAction, fd: FormData): Pr
     const donnees = donneesDevis(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
     donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("devis")
       .update({ ...donnees, client_id, updated_at: new Date().toISOString() })
       .eq("id", id)
       .eq("entreprise_id", entreprise.id)
-      .is("facture_id", null);
+      .is("facture_id", null)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Devis introuvable ou déjà converti en facture : modification impossible (dupliquez-le)");
     await memoriserArticles(supabase, entreprise.id, donnees.lignes);
   });
 }

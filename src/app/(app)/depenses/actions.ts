@@ -73,12 +73,17 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
 export async function marquerDepensePayee(id: string): Promise<EtatAction> {
   return executer(async () => {
     const { supabase, entreprise } = await contexteEcriture();
-    const { error } = await supabase
+    // Une dépense déjà payée (ex. rapprochée d'un débit bancaire) garde sa date de paiement
+    const { data, error } = await supabase
       .from("depenses")
       .update({ date_paiement: aujourdhui() })
       .eq("id", id)
-      .eq("entreprise_id", entreprise.id);
+      .eq("entreprise_id", entreprise.id)
+      .is("date_paiement", null)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Dépense déjà payée (ou introuvable) : sa date de paiement est conservée");
+    return { ok: "Dépense marquée payée" };
   });
 }
 
