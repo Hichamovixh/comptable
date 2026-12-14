@@ -33,10 +33,13 @@ async function clientStripe() {
 export async function souscrire(offre: CodeOffre): Promise<EtatAction> {
   let url: string | null = null;
   try {
+    if (offre !== "solo" && offre !== "pro") throw new Error("Offre indisponible");
     const prix = prixStripe()[offre];
     if (!prix) throw new Error("Offre indisponible");
     const { ctx, customer } = await clientStripe();
     if (ctx.entreprise.abonnement_statut === "actif") throw new Error("Abonnement déjà actif : utilisez « Gérer mon abonnement »");
+    // Impayé : régulariser l'abonnement existant (sinon second abonnement facturé en parallèle)
+    if (ctx.entreprise.abonnement_statut === "impaye") throw new Error("Paiement en attente : régularisez-le via « Gérer mon abonnement »");
     const base = await origine();
     const session = await stripe().checkout.sessions.create({
       mode: "subscription",

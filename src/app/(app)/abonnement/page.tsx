@@ -25,7 +25,8 @@ export default async function PageAbonnement(props: PageProps<"/abonnement">) {
           Statut : <strong>{LIBELLE[e.abonnement_statut]}</strong>
           {e.abonnement_statut === "essai" && ` jusqu'au ${dateFr(e.essai_fin)}`}
           {e.abonnement_statut === "actif" && e.plan !== "essai" && ` — offre ${e.plan}`}
-          {e.abonnement_fin && e.abonnement_statut !== "essai" && ` — période en cours jusqu'au ${dateFr(e.abonnement_fin.slice(0, 10))}`}
+          {e.abonnement_fin && (e.abonnement_statut === "actif" || e.abonnement_statut === "annule") && ` — période en cours jusqu'au ${dateFr(e.abonnement_fin.slice(0, 10))}`}
+          {e.abonnement_fin && e.abonnement_statut === "impaye" && ` — paiement en échec depuis le ${dateFr(e.abonnement_fin.slice(0, 10))} (14 jours de grâce)`}
         </p>
         {!valide && (
           <p className="mt-2 text-danger">

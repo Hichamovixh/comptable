@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
-import { finDePeriode, planDepuisPrix, statutDepuisStripe } from "@/lib/abonnement";
+import { evenementApplicable, finDePeriode, planDepuisPrix, statutDepuisStripe } from "@/lib/abonnement";
 import { prixStripe, stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -18,9 +18,24 @@ const SUIVIS = new Set([
 async function synchroniser(subscriptionId: string, entrepriseConnue?: string) {
   const sub = await stripe().subscriptions.retrieve(subscriptionId);
   const entrepriseId = entrepriseConnue ?? sub.metadata?.entreprise_id;
-  if (!entrepriseId) throw new Error(`Abonnement ${sub.id} sans entreprise_id`);
+  if (!entrepriseId) {
+    // Abonnement créé hors de l'application : rien à synchroniser (un 500 ferait réessayer Stripe pendant 3 jours)
+    console.warn("Webhook Stripe : abonnement sans entreprise_id", sub.id);
+    return;
+  }
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const statut = statutDepuisStripe(sub.status);
+  const { data: actuelle, error: eLecture } = await supabaseAdmin()
+    .from("entreprises")
+    .select("stripe_subscription_id")
+    .eq("id", entrepriseId)
+    .maybeSingle();
+  if (eLecture) throw new Error(eLecture.message);
+  const enregistre = (actuelle as { stripe_subscription_id: string | null } | null)?.stripe_subscription_id;
+  if (!evenementApplicable(enregistre, sub.id, statut)) {
+    console.warn("Webhook Stripe : événement d'un ancien abonnement ignoré", sub.id, sub.status);
+    return;
+  }
   const plan = planDepuisPrix(sub.items.data[0]?.price?.id, prixStripe());
   const fin = finDePeriode(sub as unknown as Parameters<typeof finDePeriode>[0]);
   const { error } = await supabaseAdmin().rpc("maj_abonnement", {
