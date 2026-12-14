@@ -10,7 +10,7 @@ sans eux, l'application fonctionne (pas de paiement d'abonnement, envois via la 
 
 1. https://supabase.com → **New project**. Région : **Paris (eu-west-3)** ou **Frankfurt (eu-central-1)**. Notez le mot de passe de la base.
 2. **SQL Editor** → **New query** → collez puis exécutez, **un par un et dans l'ordre**, les fichiers de `supabase/migrations/` :
-   `0001_init.sql`, `0002_facturx.sql`, … jusqu'à `0015_jetons_partage_pgcrypto.sql`. Chaque exécution doit afficher « Success ».
+   `0001_init.sql`, `0002_facturx.sql`, … jusqu'au dernier numéro (`0017_durcissement.sql` ou suivant). Chaque exécution doit afficher « Success ».
    En cas d'erreur, arrêtez-vous et envoyez le message.
 3. **Project Settings → API Keys** : notez l'URL du projet, la clé **publishable** (`sb_publishable_…`) et la clé **secret** (`sb_secret_…`).
 4. **Authentication → Sign In / Providers → Email** : laissez **Confirm email** activé.
@@ -25,7 +25,7 @@ sans eux, l'application fonctionne (pas de paiement d'abonnement, envois via la 
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | clé `sb_publishable_…` |
-   | `SUPABASE_SECRET_KEY` | clé `sb_secret_…` |
+   | `SUPABASE_SECRET_KEY` | clé `sb_secret_…` (indispensable : archivage des factures Factur-X par le serveur, tâche quotidienne, abonnements) |
    | `CRON_SECRET` | une longue chaîne aléatoire (ex. générée par un gestionnaire de mots de passe, 40 caractères) |
 
 3. **Deploy**. Notez l'adresse obtenue (`https://….vercel.app`), puis ajoutez la variable

@@ -2,12 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { emailConfigure, envoyerEmail } from "@/lib/email";
 import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
-import { genererCII } from "@/lib/facturx/cii";
-import { genererPdfFacturX } from "@/lib/facturx/pdf";
-import { mentionsFacture, partiesFacture } from "@/lib/mentions";
+import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
+import { nomFichierFacture } from "@/lib/facturx/chemin";
+import { partiesFacture } from "@/lib/mentions";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { Client, Entreprise, Facture } from "@/lib/types";
+import type { Client, Entreprise } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -23,7 +23,7 @@ function autorise(request: NextRequest): boolean {
   return attendu.length === fourni.length && timingSafeEqual(attendu, fourni);
 }
 
-type Ligne = Facture & { entreprise_id: string; clients: Client; entreprises: Entreprise; origine: { numero: string; date_emission: string } | null };
+type Ligne = FactureArchivable & { clients: Client; entreprises: Entreprise };
 
 /**
  * Tâche quotidienne (Vercel Cron, voir vercel.json) :
@@ -57,9 +57,7 @@ export async function GET(request: NextRequest) {
         const destinataire = f.clients.email;
         if (!destinataire) throw new Error(`${f.numero} : client sans email`);
         const { emetteur, client } = partiesFacture(f, f.entreprises, f.clients);
-        const xml = genererCII({ facture: f, emetteur, client, origine: f.origine });
-        const { infos, mentions } = mentionsFacture(f, emetteur, client, f.origine);
-        const pdf = await genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml });
+        const pdf = await exemplaireFacturX(admin, f, f.entreprises, f.clients);
         const { data: jeton } = await admin.rpc("_creer_partage", { p_type: "facture", p_document: f.id, p_entreprise: f.entreprise_id });
         const textes = {
           type: "facture" as const, numero: String(f.numero), montantTtc: Number(f.total_ttc), echeance: f.date_echeance,
@@ -71,7 +69,7 @@ export async function GET(request: NextRequest) {
           texte: corpsEnvoi(textes),
           repondreA: emetteur.email || undefined,
           nomExpediteur: emetteur.raison_sociale,
-          pieces: [{ nom: `${String(f.numero).replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`, contenu: pdf, type: "application/pdf" }],
+          pieces: [{ nom: nomFichierFacture(String(f.numero), "pdf"), contenu: pdf, type: "application/pdf" }],
         });
         await admin.rpc("_noter_envoi_auto", { p_jeton: jeton, p_destinataire: destinataire });
         bilan.factures_envoyees++;
