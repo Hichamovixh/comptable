@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export const MOT_DE_PASSE = "MotDePasse-e2e-2026";
 
@@ -54,4 +55,54 @@ export async function creerEntreprise(page: Page, siren: string, raisonSociale: 
 /** Montant affiché « 1 200,00 € » (espaces insécables) → expression régulière tolérante. */
 export function montant(texte: string): RegExp {
   return new RegExp(texte.replace(/ /g, "[\\s\\u00a0\\u202f]").replace(/\./g, "\\."));
+}
+
+/** Contexte de navigation isolé (cookies propres) avec confirmations acceptées. */
+export async function nouveauContexte(browser: Browser): Promise<{ contexte: BrowserContext; page: Page }> {
+  const contexte = await browser.newContext();
+  const page = await contexte.newPage();
+  accepterConfirmations(page);
+  return { contexte, page };
+}
+
+/** Nouveau compte + nouvelle entreprise (données propres à chaque spec et à chaque exécution). */
+export async function nouvelleEntreprise(
+  browser: Browser,
+  prefixe: string,
+  raisonSociale: string,
+): Promise<{ contexte: BrowserContext; page: Page; email: string }> {
+  const { contexte, page } = await nouveauContexte(browser);
+  const email = emailUnique(prefixe);
+  await inscrire(page, email);
+  await creerEntreprise(page, "552032534", `${raisonSociale} ${Date.now().toString(36)}`);
+  return { contexte, page, email };
+}
+
+/** Date du jour (fuseau de Paris) décalée de n jours, au format AAAA-MM-JJ. */
+export function jourDecale(n = 0): string {
+  const d = new Date(Date.now() + n * 86_400_000);
+  return d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+}
+
+/** Identifiant (UUID) en fin d'URL. */
+export function idDepuisUrl(page: Page): string {
+  return page.url().split("?")[0].split("/").pop() ?? "";
+}
+
+/**
+ * Client « service » de la pile Supabase LOCALE (clé secrète de démonstration, publique par conception) :
+ * réservé aux manipulations de test impossibles par l'interface (dates passées, email confirmé…).
+ */
+export function supabaseAdminTest(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !cle) throw new Error("NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY requis pour ce test");
+  return createClient(url, cle, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Saisit une ligne de document (désignation, quantité, prix HT) dans l'éditeur de lignes. */
+export async function saisirLigne(page: Page, n: number, designation: string, quantite: string, prix: string): Promise<void> {
+  await page.getByLabel(`Désignation, ligne ${n}`, { exact: true }).fill(designation);
+  await page.getByLabel(`Quantité, ligne ${n}`, { exact: true }).fill(quantite);
+  await page.getByLabel(`Prix unitaire HT, ligne ${n}`, { exact: true }).fill(prix);
 }
