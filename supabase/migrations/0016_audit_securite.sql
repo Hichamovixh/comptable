@@ -313,3 +313,79 @@ begin
   return v_id;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 10. Clôture : paramètres nuls (affectation enregistrée sans écriture) et
+--     opérations d'administration possibles en lecture seule (abonnement expiré).
+-- ---------------------------------------------------------------------
+create or replace function public.affecter_resultat(
+  p_cloture uuid, p_date date, p_reserve_legale numeric, p_dividendes numeric, p_report numeric
+) returns void language plpgsql security definer set search_path = public as $$
+declare c public.clotures; v_lib text;
+begin
+  if p_date is null or p_reserve_legale is null or p_dividendes is null or p_report is null then
+    raise exception 'Date et montants de l''affectation requis';
+  end if;
+  select * into c from public.clotures where id = p_cloture for update;
+  if not found or not public.est_admin(c.entreprise_id) or not public.a_acces(c.entreprise_id, true) then
+    raise exception 'Accès refusé';
+  end if;
+  if c.affecte_le is not null then raise exception 'Résultat déjà affecté le %', to_char(c.affecte_le, 'DD/MM/YYYY'); end if;
+  if p_date <= c.fin then raise exception 'La décision d''affectation est postérieure à la clôture'; end if;
+  if least(p_reserve_legale, p_dividendes) < 0 then raise exception 'Montants positifs attendus'; end if;
+  if c.resultat < 0 and (p_reserve_legale <> 0 or p_dividendes <> 0) then
+    raise exception 'Une perte s''affecte entièrement en report à nouveau';
+  end if;
+  if abs(p_reserve_legale + p_dividendes + p_report - c.resultat) > 0.01 then
+    raise exception 'La répartition (%) doit égaler le résultat (%)', p_reserve_legale + p_dividendes + p_report, c.resultat;
+  end if;
+
+  v_lib := 'Affectation du résultat ' || to_char(c.debut, 'YYYY') || case when to_char(c.debut, 'YYYY') <> to_char(c.fin, 'YYYY') then '-' || to_char(c.fin, 'YY') else '' end;
+  if p_reserve_legale > 0 then
+    insert into public.ecritures_od (entreprise_id, date_ecriture, journal, libelle, compte_debit, compte_credit, montant, piece_ref)
+    values (c.entreprise_id, p_date, 'OD', v_lib || ' : réserve légale', '120000', '106100', p_reserve_legale, 'AFF-' || to_char(c.fin, 'YYYY'));
+  end if;
+  if p_dividendes > 0 then
+    insert into public.ecritures_od (entreprise_id, date_ecriture, journal, libelle, compte_debit, compte_credit, montant, piece_ref)
+    values (c.entreprise_id, p_date, 'OD', v_lib || ' : dividendes', '120000', '457000', p_dividendes, 'AFF-' || to_char(c.fin, 'YYYY'));
+  end if;
+  if p_report > 0 then
+    insert into public.ecritures_od (entreprise_id, date_ecriture, journal, libelle, compte_debit, compte_credit, montant, piece_ref)
+    values (c.entreprise_id, p_date, 'OD', v_lib || ' : report à nouveau', '120000', '110000', p_report, 'AFF-' || to_char(c.fin, 'YYYY'));
+  elsif p_report < 0 then
+    insert into public.ecritures_od (entreprise_id, date_ecriture, journal, libelle, compte_debit, compte_credit, montant, piece_ref)
+    values (c.entreprise_id, p_date, 'OD', v_lib || ' : report à nouveau (perte)', '119000', '120000', -p_report, 'AFF-' || to_char(c.fin, 'YYYY'));
+  end if;
+
+  update public.clotures set affecte_le = p_date, reserve_legale = p_reserve_legale, dividendes = p_dividendes,
+    report_a_nouveau = p_report where id = c.id;
+end;
+$$;
+
+create or replace function public.annuler_affectation(p_cloture uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare c public.clotures;
+begin
+  select * into c from public.clotures where id = p_cloture for update;
+  if not found or not public.est_admin(c.entreprise_id) or not public.a_acces(c.entreprise_id, true) then
+    raise exception 'Accès refusé';
+  end if;
+  if c.affecte_le is null then raise exception 'Aucune affectation à annuler'; end if;
+  delete from public.ecritures_od where entreprise_id = c.entreprise_id and piece_ref = 'AFF-' || to_char(c.fin, 'YYYY');
+  update public.clotures set affecte_le = null, reserve_legale = null, dividendes = null, report_a_nouveau = null where id = c.id;
+end;
+$$;
+
+create or replace function public.rouvrir_exercice(p_entreprise uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare c public.clotures;
+begin
+  if not public.est_admin(p_entreprise) or not public.a_acces(p_entreprise, true) then
+    raise exception 'Réservé aux administrateurs (abonnement actif)';
+  end if;
+  select * into c from public.clotures where entreprise_id = p_entreprise order by fin desc limit 1;
+  if not found then raise exception 'Aucun exercice clôturé'; end if;
+  if c.affecte_le is not null then raise exception 'Résultat déjà affecté : annulez d''abord l''affectation'; end if;
+  delete from public.clotures where id = c.id;
+end;
+$$;
