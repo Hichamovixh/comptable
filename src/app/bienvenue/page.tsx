@@ -8,7 +8,7 @@ export default async function PageBienvenue() {
 
   return (
     <main className="mx-auto mt-16 max-w-xl px-4">
-      <h1 className="titre mb-1">{count ? "Ajouter une entreprise" : "Bienvenue 👋"}</h1>
+      <h1 className="titre mb-1">{count ? "Ajouter une entreprise" : "Bienvenue"}</h1>
       <p className="mb-4 text-sm text-discret">
         Saisissez votre SIREN : on récupère raison sociale, adresse, code APE et numéro de TVA depuis l'annuaire officiel.
       </p>

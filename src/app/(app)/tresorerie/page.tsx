@@ -62,7 +62,13 @@ export default async function PageTresorerie() {
             {p.chargesMensuelles > 0 && (
               <tr><td>Chaque semaine</td><td>Dépenses courantes (moyenne des 3 derniers mois)</td><td className="text-xs text-discret">{CATEGORIE.charges}</td><td className="num">−{eur(p.chargesMensuelles)} / mois</td></tr>
             )}
-            {detail.length === 0 && p.chargesMensuelles === 0 && <tr><td colSpan={4} className="text-discret">Aucun mouvement prévu.</td></tr>}
+            {detail.length === 0 && p.chargesMensuelles === 0 && (
+              <tr>
+                <td colSpan={4} className="text-discret">
+                  Aucun mouvement prévu. La prévision se remplit avec vos factures à encaisser, vos factures récurrentes et vos dépenses non payées.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </section>

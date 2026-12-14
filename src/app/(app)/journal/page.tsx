@@ -55,12 +55,12 @@ export default async function PageJournal(props: PageProps<"/journal">) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2">
         <h1 className="titre mr-auto">Comptabilité</h1>
-        <form className="flex items-end gap-2">
+        <form className="flex flex-wrap items-end gap-2" aria-label="Période affichée">
           <div><label className="etiquette" htmlFor="debut">Du</label><input id="debut" name="debut" type="date" defaultValue={periode.debut} className="champ" /></div>
           <div><label className="etiquette" htmlFor="fin">Au</label><input id="fin" name="fin" type="date" defaultValue={periode.fin} className="champ" /></div>
           <button className="btn" type="submit">Afficher</button>
         </form>
-        <a className="btn-primaire" href={`/api/fec?debut=${periode.debut}&fin=${periode.fin}`}>Exporter le FEC</a>
+        <a className="btn-primaire" href={`/api/fec?debut=${periode.debut}&fin=${periode.fin}`} title="Fichier des écritures comptables de la période affichée, à transmettre à votre expert-comptable">Exporter le FEC</a>
       </div>
 
       <section className="carte overflow-x-auto">
@@ -82,6 +82,7 @@ export default async function PageJournal(props: PageProps<"/journal">) {
                 </tr>
               );
             })}
+            {soldes.length === 0 && <tr><td colSpan={5} className="text-discret">Aucune écriture sur cette période : elles sont créées automatiquement par vos factures, dépenses et opérations bancaires.</td></tr>}
             <tr className="font-semibold"><td colSpan={2}>Total</td><td className="num">{eur(totD)}</td><td className="num">{eur(totC)}</td><td /></tr>
           </tbody>
         </table>
@@ -121,7 +122,7 @@ export default async function PageJournal(props: PageProps<"/journal">) {
       <section className="carte overflow-x-auto">
         <h2 className="mb-2 font-medium">Journal ({ecritures.length} lignes)</h2>
         <table className="tableau">
-          <thead><tr><th>Date</th><th>Jnl</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="num">Débit</th><th className="num">Crédit</th><th /></tr></thead>
+          <thead><tr><th>Date</th><th><abbr title="Journal">Jnl</abbr></th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="num">Débit</th><th className="num">Crédit</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {ecritures.map((x, i) => (
               <tr key={`${x.source_id}-${x.ordre}-${i}`}>
@@ -134,11 +135,12 @@ export default async function PageJournal(props: PageProps<"/journal">) {
                 <td className="num">{Number(x.credit) ? eur(x.credit) : ""}</td>
                 <td>
                   {peutEcrire && x.ordre === 1 && idsOD.has(x.source_id) && (
-                    <FormulaireAction action={supprimerOD.bind(null, x.source_id)} libelle="×" variante="normal" confirmation="Supprimer cette opération ?">{null}</FormulaireAction>
+                    <FormulaireAction action={supprimerOD.bind(null, x.source_id)} libelle="×" variante="normal" confirmation="Supprimer cette opération diverse et ses écritures ?" descriptionBouton={`Supprimer l'opération diverse ${x.libelle}`}>{null}</FormulaireAction>
                   )}
                 </td>
               </tr>
             ))}
+            {ecritures.length === 0 && <tr><td colSpan={8} className="text-discret">Aucune écriture du {dateFr(periode.debut)} au {dateFr(periode.fin)}.</td></tr>}
           </tbody>
         </table>
       </section>

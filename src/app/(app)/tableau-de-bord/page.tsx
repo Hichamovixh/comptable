@@ -88,21 +88,24 @@ export default async function TableauDeBord() {
         <Link href="/relances" className="carte flex items-center gap-3 border-danger text-sm hover:opacity-90">
           <span aria-hidden className="text-lg">⏰</span>
           <span className="mr-auto"><strong>{aRelancer} facture(s) à relancer</strong> — messages prêts, un clic par client.</span>
-          <span className="text-accent">Relancer →</span>
+          <span className="text-accent" aria-hidden>Relancer →</span>
         </Link>
       )}
 
       {peutEcrire && etapes.some((e) => !e.fait) && (
         <div className="carte">
-          <p className="mb-2 font-medium">Pour bien démarrer</p>
-          <ul className="space-y-1 text-sm">
+          <h2 className="mb-2 font-medium">Pour bien démarrer</h2>
+          <ol className="space-y-1 text-sm">
             {etapes.map((e) => (
               <li key={e.label}>
-                {e.fait ? "✓ " : "○ "}
-                {e.fait ? <span className="text-discret line-through">{e.label}</span> : <Link href={e.href} className="text-accent hover:underline">{e.label}</Link>}
+                <span aria-hidden>{e.fait ? "✓ " : "○ "}</span>
+                {e.fait ? <span className="text-discret line-through">{e.label}<span className="sr-only"> (fait)</span></span> : <Link href={e.href} className="text-accent hover:underline">{e.label}</Link>}
               </li>
             ))}
-          </ul>
+          </ol>
+          <p className="mt-2 text-xs text-discret">
+            Besoin d'un coup de main ? <Link href="/aide#demarrer" className="text-accent hover:underline">Consultez le guide de démarrage</Link>.
+          </p>
         </div>
       )}
 
@@ -142,14 +145,14 @@ export default async function TableauDeBord() {
           <p className={`mt-2 text-sm ${prevision.minimum.solde < 0 ? "text-danger" : "text-discret"}`}>
             Point bas : {eur(prevision.minimum.solde)} le {dateFr(prevision.minimum.date)}
           </p>
-          <span className="mt-auto pt-3 text-sm text-accent">Voir la prévision →</span>
+          <span className="mt-auto pt-3 text-sm text-accent" aria-hidden>Voir la prévision →</span>
         </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="carte">
           <h2 className="mb-2 font-medium">Factures en retard</h2>
-          {enRetard.length === 0 ? <p className="text-sm text-discret">Aucune. 👌</p> : (
+          {enRetard.length === 0 ? <p className="text-sm text-discret">Aucune facture en retard.</p> : (
             <table className="tableau">
               <tbody>
                 {enRetard.slice(0, 8).map(({ f, reste }) => (
@@ -167,7 +170,12 @@ export default async function TableauDeBord() {
 
         <section className="carte">
           <h2 className="mb-2 font-medium">Devis envoyés en attente</h2>
-          {devisAttente.length === 0 ? <p className="text-sm text-discret">Aucun devis en attente.</p> : (
+          {devisAttente.length === 0 ? (
+            <p className="text-sm text-discret">
+              Aucun devis envoyé en attente de réponse.
+              {peutEcrire && <> <Link href="/devis/nouveau" className="text-accent hover:underline">Créer un devis</Link></>}
+            </p>
+          ) : (
             <table className="tableau">
               <tbody>
                 {devisAttente.slice(0, 8).map((d) => (

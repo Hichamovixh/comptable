@@ -69,7 +69,14 @@ export default async function PageClient(props: PageProps<"/clients/[id]">) {
                 <td className="num">{eur(x.total_ttc)}</td>
               </tr>
             ))}
-            {factures.length + devis.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun document pour ce client.</td></tr>}
+            {factures.length + devis.length === 0 && (
+              <tr>
+                <td colSpan={5} className="text-discret">
+                  Aucun document pour ce client.
+                  {peutEcrire && <> <Link href={`/devis/nouveau?client=${c.id}`} className="text-accent hover:underline">Faire un devis</Link> ou <Link href={`/factures/nouvelle?client=${c.id}`} className="text-accent hover:underline">une facture</Link>.</>}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </section>
@@ -77,7 +84,7 @@ export default async function PageClient(props: PageProps<"/clients/[id]">) {
       <details className="carte" open={!c.adresse}>
         <summary className="cursor-pointer font-medium">Coordonnées</summary>
         {peutEcrire ? (
-          <FormulaireAction action={modifierClient.bind(null, c.id)} className="mt-3">
+          <FormulaireAction action={modifierClient.bind(null, c.id)} className="mt-3" libelle="Enregistrer les coordonnées">
             <ChampsClient c={c} />
           </FormulaireAction>
         ) : (
@@ -85,7 +92,7 @@ export default async function PageClient(props: PageProps<"/clients/[id]">) {
         )}
       </details>
       {peutEcrire && (
-        <FormulaireAction action={supprimerClient.bind(null, c.id)} libelle="Supprimer le client" variante="danger" confirmation="Supprimer ce client ?">
+        <FormulaireAction action={supprimerClient.bind(null, c.id)} libelle="Supprimer le client" variante="danger" confirmation={`Supprimer le client « ${c.nom} » ? Impossible s'il a déjà des devis ou des factures.`}>
           {null}
         </FormulaireAction>
       )}

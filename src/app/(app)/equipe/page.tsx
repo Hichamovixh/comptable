@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { annulerInvitation, inviter, retirerMembre } from "./actions";
@@ -26,10 +27,16 @@ export default async function PageEquipe() {
 
   return (
     <div className="space-y-4">
-      <h1 className="titre">Équipe et accès</h1>
+      <div>
+        <h1 className="titre">Équipe et accès</h1>
+        <p className="text-sm text-discret">
+          Donnez accès à un associé, un collaborateur ou votre expert-comptable (lecture seule, avec l'export FEC).{" "}
+          <Link href="/aide#expert-comptable" className="text-accent hover:underline">Comment ça marche ?</Link>
+        </p>
+      </div>
       <div className="carte overflow-x-auto">
         <table className="tableau">
-          <thead><tr><th>Email</th><th>Rôle</th><th /></tr></thead>
+          <thead><tr><th>Email</th><th>Rôle</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {membres.map((x) => (
               <tr key={x.user_id}>
@@ -37,7 +44,7 @@ export default async function PageEquipe() {
                 <td>{LIBELLES[x.role]}</td>
                 <td className="text-right">
                   {estAdmin && x.role !== "proprietaire" && x.user_id !== userId && (
-                    <FormulaireAction action={retirerMembre.bind(null, x.user_id)} libelle="Retirer" variante="danger" confirmation="Retirer cet accès ?">{null}</FormulaireAction>
+                    <FormulaireAction action={retirerMembre.bind(null, x.user_id)} libelle="Retirer" variante="danger" confirmation={`Retirer l'accès de ${x.email || "ce membre"} à ${entreprise.raison_sociale} ?`} descriptionBouton={`Retirer l'accès de ${x.email || "ce membre"}`}>{null}</FormulaireAction>
                   )}
                 </td>
               </tr>
@@ -47,7 +54,7 @@ export default async function PageEquipe() {
                 <td>{x.email} <span className="pastille">en attente</span></td>
                 <td>{LIBELLES[x.role]}</td>
                 <td className="text-right">
-                  <FormulaireAction action={annulerInvitation.bind(null, x.id)} libelle="Annuler" variante="normal">{null}</FormulaireAction>
+                  <FormulaireAction action={annulerInvitation.bind(null, x.id)} libelle="Annuler" variante="normal" confirmation={`Annuler l'invitation de ${x.email} ?`} descriptionBouton={`Annuler l'invitation de ${x.email}`}>{null}</FormulaireAction>
                 </td>
               </tr>
             ))}
@@ -57,11 +64,12 @@ export default async function PageEquipe() {
       {estAdmin && places === 0 && (
         <p className="carte text-sm">
           Offre Solo : un seul utilisateur. Vous pouvez inviter votre expert-comptable (lecture seule) ;
-          pour ajouter des collaborateurs, passez à l'offre Pro depuis <a href="/abonnement" className="text-accent underline">Abonnement</a>.
+          pour ajouter des collaborateurs, passez à l'offre Pro depuis <Link href="/abonnement" className="text-accent underline">Abonnement</Link>.
         </p>
       )}
       {estAdmin && (
         <FormulaireAction action={inviter} libelle="Inviter" className="carte">
+          <h2 className="mb-2 font-medium">Inviter une personne</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="etiquette" htmlFor="email">Email</label>
@@ -76,6 +84,10 @@ export default async function PageEquipe() {
               </select>
             </div>
           </div>
+          <p className="mt-2 text-xs text-discret">
+            Aucun email n'est envoyé automatiquement : prévenez la personne et donnez-lui l'adresse de l'application. Elle accède à
+            l'entreprise en se connectant, ou en créant son compte, avec exactement cet email.
+          </p>
         </FormulaireAction>
       )}
     </div>
