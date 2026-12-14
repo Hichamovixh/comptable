@@ -5,6 +5,7 @@ import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
 import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
+import { aujourdhui } from "@/lib/format";
 import type { EtatAction, StatutDevis } from "@/lib/types";
 
 const STATUTS: StatutDevis[] = ["brouillon", "envoye", "accepte", "refuse"];
@@ -13,7 +14,7 @@ function donneesDevis(fd: FormData) {
   const statut = (texte(fd, "statut") || "brouillon") as StatutDevis;
   if (!STATUTS.includes(statut)) throw new Error("Statut invalide");
   return {
-    date_devis: dateOuNull(fd, "date_devis") ?? new Date().toISOString().slice(0, 10),
+    date_devis: dateOuNull(fd, "date_devis") ?? aujourdhui(),
     validite_jours: Math.round(nombre(fd, "validite_jours")),
     objet: texte(fd, "objet"),
     notes: texte(fd, "notes", 2000),
@@ -90,7 +91,7 @@ export async function dupliquerDevis(id: string): Promise<EtatAction> {
     if (e1 || !d) throw new Error("Devis introuvable");
     const { data, error } = await supabase
       .from("devis")
-      .insert({ ...d, entreprise_id: entreprise.id, date_devis: new Date().toISOString().slice(0, 10), statut: "brouillon" })
+      .insert({ ...d, entreprise_id: entreprise.id, date_devis: aujourdhui(), statut: "brouillon" })
       .select("id")
       .single();
     if (error) throw new Error(error.message);

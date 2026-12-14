@@ -2,7 +2,7 @@
 
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
-import { arrondi2 } from "@/lib/format";
+import { arrondi2, aujourdhui } from "@/lib/format";
 import { lectureConfiguree, lireJustificatif, TYPES_LISIBLES, type LectureJustificatif } from "@/lib/lecture-justificatif";
 import type { EtatAction } from "@/lib/types";
 
@@ -52,7 +52,7 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
 
     const { error } = await supabase.from("depenses").insert({
       entreprise_id: entreprise.id,
-      date_depense: dateOuNull(fd, "date_depense") ?? new Date().toISOString().slice(0, 10),
+      date_depense: dateOuNull(fd, "date_depense") ?? aujourdhui(),
       fournisseur,
       libelle: texte(fd, "libelle"),
       compte,
@@ -74,7 +74,7 @@ export async function marquerDepensePayee(id: string): Promise<EtatAction> {
     const { supabase, entreprise } = await contexteEcriture();
     const { error } = await supabase
       .from("depenses")
-      .update({ date_paiement: new Date().toISOString().slice(0, 10) })
+      .update({ date_paiement: aujourdhui() })
       .eq("id", id)
       .eq("entreprise_id", entreprise.id);
     if (error) throw new Error(error.message);

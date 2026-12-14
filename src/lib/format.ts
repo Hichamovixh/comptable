@@ -10,8 +10,11 @@ export function dateFr(d: string | null | undefined): string {
   return fmtDate.format(new Date(`${d.slice(0, 10)}T00:00:00Z`));
 }
 
-export function aujourdhui(): string {
-  return new Date().toISOString().slice(0, 10);
+const fmtJourParis = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Date du jour en France (AAAA-MM-JJ) : entre minuit et 1 h/2 h, la date UTC est encore celle de la veille. */
+export function aujourdhui(maintenant = new Date()): string {
+  return fmtJourParis.format(maintenant);
 }
 
 export function ajouterJours(d: string, jours: number): string {

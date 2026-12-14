@@ -2,6 +2,7 @@
 
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
+import { aujourdhui } from "@/lib/format";
 import type { EtatAction } from "@/lib/types";
 
 export async function creerOD(_: EtatAction, fd: FormData): Promise<EtatAction> {
@@ -17,7 +18,7 @@ export async function creerOD(_: EtatAction, fd: FormData): Promise<EtatAction> 
     const { error } = await supabase.from("ecritures_od").insert({
       entreprise_id: entreprise.id,
       journal,
-      date_ecriture: dateOuNull(fd, "date_ecriture") ?? new Date().toISOString().slice(0, 10),
+      date_ecriture: dateOuNull(fd, "date_ecriture") ?? aujourdhui(),
       libelle: texte(fd, "libelle"),
       compte_debit: debit,
       compte_credit: credit,

@@ -22,3 +22,10 @@ test("remise négative : totaux identiques au calcul SQL", () => {
   ]);
   assert.deepEqual([t.total_ht, t.total_tva, t.total_ttc], [84.98, 17, 101.98]);
 });
+
+test("date du jour en France", async () => {
+  const { aujourdhui } = await import("./format");
+  assert.equal(aujourdhui(new Date("2026-12-31T23:30:00Z")), "2027-01-01"); // 0 h 30 à Paris (hiver)
+  assert.equal(aujourdhui(new Date("2026-07-14T22:15:00Z")), "2026-07-15"); // 0 h 15 à Paris (été)
+  assert.equal(aujourdhui(new Date("2026-07-14T21:59:00Z")), "2026-07-14");
+});
