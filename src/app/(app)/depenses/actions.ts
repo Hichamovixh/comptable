@@ -6,6 +6,7 @@ import { arrondi2, aujourdhui } from "@/lib/format";
 import { cheminJustificatif, TAILLE_MAX_JUSTIFICATIF as TAILLE_MAX, verifierJustificatif } from "@/lib/justificatifs";
 import { lectureConfiguree, lireJustificatif, TYPES_LISIBLES, type LectureJustificatif } from "@/lib/lecture-justificatif";
 import type { EtatAction } from "@/lib/types";
+import { consommerUsage } from "@/lib/usage";
 
 export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {
@@ -109,12 +110,17 @@ export async function joindreJustificatif(id: string, _: EtatAction, fd: FormDat
 export async function marquerDepensePayee(id: string): Promise<EtatAction> {
   return executer(async () => {
     const { supabase, entreprise } = await contexteEcriture();
-    const { error } = await supabase
+    // Une dépense déjà payée (ex. rapprochée d'un débit bancaire) garde sa date de paiement
+    const { data, error } = await supabase
       .from("depenses")
       .update({ date_paiement: aujourdhui() })
       .eq("id", id)
-      .eq("entreprise_id", entreprise.id);
+      .eq("entreprise_id", entreprise.id)
+      .is("date_paiement", null)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Dépense déjà payée (ou introuvable) : sa date de paiement est conservée");
+    return { ok: "Dépense marquée payée" };
   });
 }
 
@@ -142,7 +148,7 @@ export type ResultatLecture = { ok: true; lecture: LectureJustificatif } | { ok:
 export async function analyserJustificatif(fd: FormData): Promise<ResultatLecture> {
   try {
     if (!lectureConfiguree()) return { ok: false, erreur: "Lecture automatique non activée" };
-    const { supabase } = await contexteEcriture();
+    const { supabase, entreprise } = await contexteEcriture();
     const fichier = fd.get("justificatif");
     if (!(fichier instanceof File) || fichier.size === 0) return { ok: false, erreur: "Aucun fichier" };
     if (fichier.size > TAILLE_MAX) return { ok: false, erreur: "Fichier trop volumineux (10 Mo maximum)" };
@@ -150,6 +156,7 @@ export async function analyserJustificatif(fd: FormData): Promise<ResultatLectur
     if (!type) return { ok: false, erreur: "Format non lu automatiquement (PDF, JPEG, PNG, WebP) : saisissez à la main" };
     const { data } = await supabase.from("plan_comptes").select("numero, libelle").eq("usage_depense", true).order("numero");
     const comptes = (data ?? []) as { numero: string; libelle: string }[];
+    await consommerUsage(supabase, entreprise.id, "lecture_justificatif");
     const lecture = await lireJustificatif(Buffer.from(await fichier.arrayBuffer()), type, comptes);
     return { ok: true, lecture };
   } catch (e) {

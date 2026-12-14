@@ -1,0 +1,4 @@
+ligne 17: ERROR:  Trop de tentatives sur ce lien : réessayez dans une heure
+ligne 19: ERROR:  Lien invalide
+ligne 21: ERROR:  permission denied for table tentatives_publiques
+ligne 22: ERROR:  permission denied for table tentatives_publiques

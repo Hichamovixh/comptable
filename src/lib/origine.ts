@@ -1,14 +1,13 @@
 import "server-only";
 import { headers } from "next/headers";
+import { adresseSite } from "./adresse-site";
 
-/** URL publique du site (variable NEXT_PUBLIC_SITE_URL en production, sinon en-têtes de la requête). */
+/** URL publique du site : NEXT_PUBLIC_SITE_URL, obligatoire en production (erreur explicite sinon). */
 export async function origine(): Promise<string> {
-  const env = process.env.NEXT_PUBLIC_SITE_URL;
-  if (env) return env.replace(/\/$/, "");
+  const production = process.env.NODE_ENV === "production";
+  if (process.env.NEXT_PUBLIC_SITE_URL || production) return adresseSite(process.env.NEXT_PUBLIC_SITE_URL, production);
   const h = await headers();
-  const hote = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (hote.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${hote}`;
+  return adresseSite(undefined, false, { hote: h.get("x-forwarded-host") ?? h.get("host"), proto: h.get("x-forwarded-proto") });
 }
 
 /** Adresse IP du visiteur (preuve d'acceptation d'un devis). */

@@ -56,13 +56,15 @@ export async function modifierFacture(id: string, _: EtatAction, fd: FormData): 
     const donnees = donneesFacture(fd);
     const client_id = await resoudreClient(fd, supabase, entreprise.id);
     donnees.lignes = await appliquerRegimeClient(supabase, client_id, donnees.lignes);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("factures")
       .update({ ...donnees, client_id })
       .eq("id", id)
       .eq("entreprise_id", entreprise.id)
-      .eq("statut", "brouillon");
+      .eq("statut", "brouillon")
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Facture introuvable ou déjà émise : modification impossible (faites un avoir)");
     await memoriserArticles(supabase, entreprise.id, donnees.lignes);
   });
 }

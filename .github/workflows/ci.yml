@@ -76,6 +76,8 @@ jobs:
       # Pile locale jetable : secret de test sans valeur hors de la CI
       CRON_SECRET: cron-secret-e2e-ci
       E2E_BASE_URL: http://localhost:3000
+      # Obligatoire en production (npm start) : adresse publique du site
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

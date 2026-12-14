@@ -27,7 +27,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | **Acomptes** | Facture d'acompte depuis un devis (% au choix, une ligne par taux de TVA, Factur-X type 386), plusieurs acomptes plafonnés au montant du devis, facture de solde qui déduit automatiquement chaque acompte émis : CA, TVA et créance client exacts |
 | Devis | Numérotation auto, lignes multi-taux, statuts, PDF avec « Bon pour accord », conversion en facture en 1 clic |
 | Factures | Brouillon → émission (numéro continu `FA-AAAA-0001` attribué en base, chronologie contrôlée), document figé, avoirs, duplication, encaissements partiels, retards, relance email pré-rédigée |
-| **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré à l'émission puis **archivé une seule fois** (stockage inaltérable). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
+| **Factur-X** | PDF/A-3b + XML CII profil **EN 16931**, généré puis **archivé une seule fois par le serveur** (clé secrète ; aucun droit d'écriture des utilisateurs sur l'archive, stockage inaltérable ; sans `SUPABASE_SECRET_KEY`, PDF généré à la volée sans archive). Validé 0 erreur / 0 avertissement par Mustang : veraPDF, XSD, schematron EN 16931 et règles françaises BR-FR (flux 2, 2026). Téléchargement PDF ou XML seul |
 | Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
 | Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée ; justificatif manquant joint après coup (« Joindre », mêmes contrôles, y compris sur période clôturée ; jamais remplacé une fois l'exercice clos, contrôle en base) |
 | **Banque** | Import de relevés CSV (toutes banques FR, UTF-8/Windows-1252, débit/crédit ou montant signé) et OFX, sans doublon au réimport. Rapprochement assisté : suggestions facture (numéro, montant, client) et dépense (montant, fournisseur), rapprochement automatique des cas certains, création de dépense en 1 clic avec catégorie devinée (historique + règles), mouvements divers (apport, TVA, IS, rémunération…), annulation |
@@ -48,7 +48,8 @@ Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MIS
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
 2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql`, `0013_immobilisations.sql`, `0014_tva_internationale.sql`, `0015_jetons_partage_pgcrypto.sql`, `0016_audit_securite.sql`, puis les suivantes dans l'ordre des numéros (dont `0018_cabinet.sql`) — ou `supabase db push`.
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
-4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
+4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API) ; en production,
+   `NEXT_PUBLIC_SITE_URL` (adresse publique du site) est **obligatoire**.
 5. ```bash
    npm install
    npm run dev        # http://localhost:3000
@@ -62,8 +63,8 @@ pile uniquement) + application compilée + Playwright (`e2e/`).
 - `npm run test:e2e` : parcours complet dans un navigateur (inscription, entreprise, paramètres, devis avec nouveau client,
   acceptation en ligne sans compte, facture, émission, Factur-X, encaissement, dépense avec justificatif, import CSV et
   rapprochement, FEC, isolement entre deux comptes, tâche quotidienne). En local : `supabase start`, puis
-  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`)
-  et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`),
+  `NEXT_PUBLIC_SITE_URL=http://localhost:3000` et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
   si elle ne tourne pas déjà sur le port 3000).
 
 - `npm run test:coherence` : vérifie sans base de données que chaque appel de fonction SQL, table, colonne, filtre et jointure

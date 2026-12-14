@@ -1,0 +1,7 @@
+ligne 19: ERROR:  new row violates row-level security policy for table "objects"
+ligne 24: ERROR:  Archive Factur-X : enregistrée uniquement par le serveur
+ligne 26: ERROR:  permission denied for function _enregistrer_archive_facturx
+ligne 33: ERROR:  Chemin d'archive invalide
+ligne 38: ERROR:  Archive Factur-X déjà enregistrée pour FA-2026-0001
+ligne 44: ERROR:  Archive Factur-X : facture non émise
+ligne 52: ERROR:  new row violates row-level security policy for table "objects"

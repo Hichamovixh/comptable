@@ -25,16 +25,8 @@ function Champ(props: { nom: string; label: string; valeur?: string | number; ty
 export default async function PageParametres() {
   const { entreprise: s, estAdmin } = await contexte();
   const annee = new Date().getFullYear();
-
-  return (
-    <div className="space-y-4">
-      <h1 className="titre">Paramètres de la société</h1>
-      <p className="text-sm text-discret">
-        Ces informations figurent sur vos devis et factures (mentions obligatoires).{" "}
-        <Link href="/aide#demarrer" className="text-accent hover:underline">Que mettre dans chaque champ ?</Link>
-      </p>
-      {!estAdmin && <p className="carte text-sm">Lecture seule : seuls les administrateurs modifient ces paramètres.</p>}
-      <FormulaireAction action={enregistrerSociete} className="carte" libelle="Enregistrer les paramètres">
+  const champs = (
+    <>
         <div className="grid gap-3 sm:grid-cols-3">
           <Champ nom="raison_sociale" label="Raison sociale" valeur={s.raison_sociale} requis />
           <Champ nom="forme_juridique" label="Forme juridique" valeur={s.forme_juridique ?? "SASU"} />
@@ -82,7 +74,25 @@ export default async function PageParametres() {
           <label className="etiquette" htmlFor="mentions_libres">Mentions libres (pied de document)</label>
           <textarea id="mentions_libres" name="mentions_libres" rows={2} defaultValue={s.mentions_libres ?? ""} className="champ" />
         </div>
-      </FormulaireAction>
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      <h1 className="titre">Paramètres de la société</h1>
+      <p className="text-sm text-discret">
+        Ces informations figurent sur vos devis et factures (mentions obligatoires).{" "}
+        <Link href="/aide#demarrer" className="text-accent hover:underline">Que mettre dans chaque champ ?</Link>
+      </p>
+      {!estAdmin && <p className="carte text-sm">Lecture seule : seuls les administrateurs modifient ces paramètres.</p>}
+      {estAdmin ? (
+        <FormulaireAction action={enregistrerSociete} className="carte" libelle="Enregistrer les paramètres">
+          {champs}
+        </FormulaireAction>
+      ) : (
+        // Lecture seule : champs désactivés, pas de bouton Enregistrer
+        <fieldset disabled className="carte">{champs}</fieldset>
+      )}
     </div>
   );
 }

@@ -4,12 +4,12 @@ import { executer } from "@/lib/action";
 import { contexte, contexteEcriture, texte } from "@/lib/auth";
 import { emailConfigure, envoyerEmail, type PieceJointe } from "@/lib/email";
 import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
-import { genererCII } from "@/lib/facturx/cii";
-import { genererPdfFacturX } from "@/lib/facturx/pdf";
+import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
+import { nomFichierFacture } from "@/lib/facturx/chemin";
 import { ajouterJours } from "@/lib/format";
-import { mentionsFacture, partiesFacture } from "@/lib/mentions";
 import { origine } from "@/lib/origine";
-import type { Client, EtatAction, Facture } from "@/lib/types";
+import { consommerUsage } from "@/lib/usage";
+import type { Client, EtatAction } from "@/lib/types";
 
 export type PreparationEnvoi = {
   jeton: string;
@@ -81,6 +81,7 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
       .eq("entreprise_id", entreprise.id)
       .maybeSingle();
     if (!partage) throw new Error("Document introuvable : rouvrez la fenêtre d'envoi");
+    await consommerUsage(supabase, entreprise.id, "email");
 
     const pieces: PieceJointe[] = [];
     if (type === "facture") {
@@ -91,12 +92,10 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
         .eq("entreprise_id", entreprise.id)
         .maybeSingle();
       if (!data) throw new Error("Facture introuvable");
-      const f = data as Facture & { clients: Client; origine: { numero: string; date_emission: string } | null };
-      const { emetteur, client } = partiesFacture(f, entreprise, f.clients);
-      const xml = genererCII({ facture: f, emetteur, client, origine: f.origine });
-      const { infos, mentions } = mentionsFacture(f, emetteur, client, f.origine);
-      const pdf = await genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml });
-      pieces.push({ nom: `${String(f.numero).replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`, contenu: pdf, type: "application/pdf" });
+      const f = data as FactureArchivable & { clients: Client };
+      // Pièce jointe = exemplaire archivé (le même que celui téléchargé depuis l'application)
+      const pdf = await exemplaireFacturX(supabase, f, entreprise, f.clients);
+      pieces.push({ nom: nomFichierFacture(String(f.numero), "pdf"), contenu: pdf, type: "application/pdf" });
     }
 
     await envoyerEmail({

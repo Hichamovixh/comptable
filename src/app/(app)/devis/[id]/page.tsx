@@ -29,7 +29,18 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
     .eq("est_acompte", true)
     .order("created_at");
   const acomptes = (ac ?? []) as { id: string; numero: string | null; statut: string; total_ht: number; total_ttc: number; date_emission: string | null }[];
-  const dejaHt = acomptes.reduce((t, a) => t + Number(a.total_ht), 0);
+  // Avoirs émis sur les acomptes : la part créditée n'est ni déduite du solde ni comptée dans le plafond
+  const { data: av } = acomptes.length
+    ? await supabase
+        .from("factures")
+        .select("facture_origine_id, total_ht")
+        .eq("entreprise_id", entreprise.id)
+        .eq("type", "avoir")
+        .eq("statut", "emise")
+        .in("facture_origine_id", acomptes.map((a) => a.id))
+    : { data: [] };
+  const creditHt = ((av ?? []) as { total_ht: number }[]).reduce((t, a) => t + Number(a.total_ht), 0);
+  const dejaHt = acomptes.reduce((t, a) => t + Number(a.total_ht), 0) - creditHt;
   const resteHt = Number(d.total_ht) - dejaHt;
 
   return (
@@ -76,7 +87,7 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
             </p>
           ))}
           {acomptes.length > 0 && (
-            <p className="text-discret">Total facturé en acomptes : {eur(dejaHt)} HT sur {eur(d.total_ht)} HT. La facture finale déduira automatiquement les acomptes émis.</p>
+            <p className="text-discret">Total facturé en acomptes : {eur(dejaHt)} HT sur {eur(d.total_ht)} HT{creditHt > 0 ? ` (net de ${eur(creditHt)} HT annulés par avoir)` : ""}. La facture finale déduira automatiquement les acomptes émis, hors part annulée par avoir.</p>
           )}
           {peutEcrire && !d.facture_id && d.statut !== "refuse" && resteHt > 0.005 && (
             <FormulaireAction action={creerAcompte.bind(null, d.id)} libelle="Créer la facture d'acompte" variante="normal" className="flex flex-wrap items-end gap-2">

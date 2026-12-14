@@ -1,5 +1,6 @@
 "use server";
 
+import { MESSAGE_INSCRIPTION_ENVOYEE, resultatInscription } from "@/lib/erreurs-auth";
 import { origine } from "@/lib/origine";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -35,12 +36,16 @@ export async function inscription(_: EtatAction, fd: FormData): Promise<EtatActi
     password,
     options: { emailRedirectTo: `${await origine()}/auth/callback?next=/bienvenue` },
   });
-  if (error) return { erreur: error.message };
+  if (error) {
+    // Message neutre : ne révèle pas si l'adresse a déjà un compte
+    if (!/already (registered|exists)/i.test(error.message)) console.error("Inscription", error.code, error.message);
+    return resultatInscription(error);
+  }
   if (data.session) {
     await supabase.rpc("accepter_invitations");
     redirect("/bienvenue");
   }
-  return { ok: "Compte créé : cliquez sur le lien envoyé par email pour l'activer." };
+  return { ok: MESSAGE_INSCRIPTION_ENVOYEE };
 }
 
 export async function motDePasseOublie(_: EtatAction, fd: FormData): Promise<EtatAction> {
