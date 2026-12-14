@@ -135,3 +135,34 @@ end;
 $$;
 create trigger partages_garde before insert or update on public.partages
   for each row execute function public.partages_garde();
+
+-- ---------------------------------------------------------------------
+-- 4. Preuve d'acceptation d'un devis (« bon pour accord ») : nom, date et IP
+--    ne sont écrits que par repondre_devis_public() ; un devis accepté en
+--    ligne a un contenu figé (sinon la preuve porterait sur un autre texte).
+-- ---------------------------------------------------------------------
+create or replace function public.devis_reponse_garde()
+returns trigger language plpgsql as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    new.reponse_le := null;
+    new.reponse_par := null;
+    new.reponse_commentaire := null;
+    new.reponse_ip := null;
+    return new;
+  end if;
+  if (new.reponse_le, new.reponse_par, new.reponse_commentaire, new.reponse_ip)
+     is distinct from (old.reponse_le, old.reponse_par, old.reponse_commentaire, old.reponse_ip) then
+    raise exception 'La réponse du client (bon pour accord) ne peut pas être modifiée';
+  end if;
+  if old.reponse_le is not null and old.statut = 'accepte'
+     and (new.statut, new.numero, new.client_id, new.date_devis, new.validite_jours, new.objet, new.lignes, new.notes)
+         is distinct from (old.statut, old.numero, old.client_id, old.date_devis, old.validite_jours, old.objet, old.lignes, old.notes) then
+    raise exception 'Devis % accepté en ligne par le client : contenu figé (dupliquez-le pour une nouvelle version)', old.numero;
+  end if;
+  return new;
+end;
+$$;
+create trigger devis_reponse_garde before insert or update on public.devis
+  for each row execute function public.devis_reponse_garde();
