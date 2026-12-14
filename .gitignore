@@ -44,3 +44,6 @@ next-env.d.ts
 # outils de validation téléchargés
 /.outils/
 /compta-sasu.zip
+
+# espaces de travail temporaires des agents
+/.claude/
