@@ -6,6 +6,7 @@ import { lireReleve } from "@/lib/banque/releve";
 import { rapprochementsCertains, type FactureOuverte, type OperationBancaire } from "@/lib/banque/suggestions";
 import { listerFacturesOuvertes } from "@/lib/banque/requetes";
 import type { EtatAction } from "@/lib/types";
+import { consommerUsage } from "@/lib/usage";
 
 const TAILLE_MAX = 5 * 1024 * 1024;
 const CONTREPARTIES = new Set(["101300", "455000", "768000", "771000", "445670", "445710", "444000", "641000", "645000", "627000", "661000", "164000", "580000", "108000", "457000"]);
@@ -19,6 +20,7 @@ export async function importerReleve(_: EtatAction, fd: FormData): Promise<EtatA
     const lecture = lireReleve(new Uint8Array(await fichier.arrayBuffer()));
     if (lecture.operations.length === 0) throw new Error("Aucune opération lisible dans ce fichier");
     if (lecture.operations.length > 5000) throw new Error("5 000 opérations maximum par import");
+    await consommerUsage(supabase, entreprise.id, "import_bancaire");
 
     let ajoutees = 0;
     for (let i = 0; i < lecture.operations.length; i += 500) {

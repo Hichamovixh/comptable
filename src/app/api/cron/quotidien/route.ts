@@ -7,6 +7,7 @@ import { nomFichierFacture } from "@/lib/facturx/chemin";
 import { partiesFacture } from "@/lib/mentions";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { consommerUsageServeur } from "@/lib/usage";
 import type { Client, Entreprise } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -56,6 +57,7 @@ export async function GET(request: NextRequest) {
         const f = data as Ligne;
         const destinataire = f.clients.email;
         if (!destinataire) throw new Error(`${f.numero} : client sans email`);
+        await consommerUsageServeur(admin, f.entreprise_id, "email");
         const { emetteur, client } = partiesFacture(f, f.entreprises, f.clients);
         const pdf = await exemplaireFacturX(admin, f, f.entreprises, f.clients);
         const { data: jeton } = await admin.rpc("_creer_partage", { p_type: "facture", p_document: f.id, p_entreprise: f.entreprise_id });
@@ -91,6 +93,7 @@ export async function GET(request: NextRequest) {
           entreprises.set(r.entreprise_id, data as Entreprise);
         }
         const e = entreprises.get(r.entreprise_id)!;
+        await consommerUsageServeur(admin, r.entreprise_id, "email");
         const { data: f } = await admin.from("factures").select("date_emission, client_snapshot").eq("id", r.facture_id).single();
         const { data: jeton } = await admin.rpc("_creer_partage", { p_type: "facture", p_document: r.facture_id, p_entreprise: r.entreprise_id });
         const infos = {

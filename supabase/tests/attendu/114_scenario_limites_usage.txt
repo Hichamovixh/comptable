@@ -1,0 +1,13 @@
+ligne 21: ERROR:  Limite quotidienne atteinte : 2 par jour au maximum (emails envoyés). Réessayez demain ou contactez le support.
+ligne 24: ERROR:  Limite quotidienne atteinte : 100 par jour au maximum (lectures automatiques de justificatifs). Réessayez demain ou contactez le support.
+ligne 25: ERROR:  Consommation invalide
+ligne 26: ERROR:  Action limitée inconnue : inconnue
+ligne 28: ERROR:  new row violates row-level security policy for table "usages"
+ligne 32: ERROR:  permission denied for function _consommer_usage
+ligne 36: ERROR:  Limite quotidienne atteinte : 1 par jour au maximum (liens de partage créés). Réessayez demain ou contactez le support.
+ligne 37: ERROR:  Limite quotidienne atteinte : 1 par jour au maximum (liens de partage créés). Réessayez demain ou contactez le support.
+ligne 40: ERROR:  Accès refusé
+ligne 44: ERROR:  Accès refusé
+ligne 50: ERROR:  Limite quotidienne atteinte : 2 par jour au maximum (emails envoyés). Réessayez demain ou contactez le support.
+ligne 54: ERROR:  permission denied for function consommer_usage
+ligne 55: ERROR:  permission denied for table usages

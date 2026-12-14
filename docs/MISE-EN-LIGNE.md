@@ -79,6 +79,14 @@ Tâche quotidienne (factures récurrentes, relances) : déjà planifiée par `ve
 3. Dépenses → déposez une photo de ticket : les champs se remplissent ; vérifiez puis enregistrez.
    Coût indicatif : de l'ordre d'un à deux centimes par justificatif (modèle Claude Opus 5.5, effort faible).
 
+## Limites d'usage
+
+Pour contenir les abus et les coûts, chaque entreprise est plafonnée **par jour** (fuseau de Paris) : 100 emails envoyés
+(envoi direct, relances, tâche quotidienne), 100 lectures automatiques de justificatifs, 200 liens de partage créés,
+30 imports de relevés bancaires. La page publique d'un devis accepte au plus 10 réponses par lien et par heure.
+Au-delà, l'utilisateur voit « Limite quotidienne atteinte… ». Pour ajuster un plafond (SQL Editor) :
+`update public.limites_usage set par_jour = 300 where action = 'email';` (consommation du jour : table `usages`).
+
 ## En cas de problème
 
 - **Page blanche / erreur 500** : Vercel → Deployments → votre déploiement → **Logs**, copiez le message.

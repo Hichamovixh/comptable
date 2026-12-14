@@ -5,6 +5,7 @@ import { contexteEcriture, texte } from "@/lib/auth";
 import { emailConfigure, envoyerEmail } from "@/lib/email";
 import { origine } from "@/lib/origine";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
+import { consommerUsage } from "@/lib/usage";
 import type { EtatAction } from "@/lib/types";
 
 export type PreparationRelance = { sujet: string; corps: string; destinataire: string; direct: boolean };
@@ -82,6 +83,7 @@ export async function envoyerRelance(factureId: string, niveau: number, _: EtatA
       .eq("statut", "emise")
       .maybeSingle();
     if (!f) throw new Error("Facture introuvable");
+    await consommerUsage(supabase, entreprise.id, "email");
     await envoyerEmail({
       a,
       sujet: texte(fd, "sujet", 200),

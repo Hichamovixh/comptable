@@ -8,6 +8,7 @@ import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive
 import { nomFichierFacture } from "@/lib/facturx/chemin";
 import { ajouterJours } from "@/lib/format";
 import { origine } from "@/lib/origine";
+import { consommerUsage } from "@/lib/usage";
 import type { Client, EtatAction } from "@/lib/types";
 
 export type PreparationEnvoi = {
@@ -80,6 +81,7 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
       .eq("entreprise_id", entreprise.id)
       .maybeSingle();
     if (!partage) throw new Error("Document introuvable : rouvrez la fenêtre d'envoi");
+    await consommerUsage(supabase, entreprise.id, "email");
 
     const pieces: PieceJointe[] = [];
     if (type === "facture") {
