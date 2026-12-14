@@ -255,6 +255,37 @@ test("export FEC non vide", async () => {
   }
 });
 
+test("toutes les pages de l'espace client s'affichent", async () => {
+  const page = pageA;
+  const erreurs: string[] = [];
+  const surErreur = (e: Error) => erreurs.push(e.message);
+  page.on("pageerror", surErreur);
+  try {
+    const pages = [
+      "/tableau-de-bord", "/devis", "/devis/nouveau", "/factures", "/factures/nouvelle", "/factures/recurrentes",
+      "/factures/recurrentes/nouveau", "/relances", "/clients", "/catalogue", "/depenses", "/banque", "/tresorerie",
+      "/tva", "/journal", "/etats", "/immobilisations", "/trajets", "/simulateur", "/equipe", "/abonnement", "/compte",
+      "/parametres",
+    ];
+    for (const url of pages) {
+      const r = await page.goto(url);
+      expect(r?.status(), url).toBe(200);
+      await expect(page.locator("h1").first(), url).toBeVisible();
+    }
+    for (const [url, numero] of [[`/imprimer/devis/${devisId}`, `DE-${annee}-`], [`/imprimer/facture/${factureId}`, numeroFacture]]) {
+      expect((await page.goto(url))?.status(), url).toBe(200);
+      await expect(page.getByText(numero).first(), url).toBeVisible();
+    }
+    await page.goto("/clients");
+    await page.getByRole("link", { name: CLIENT }).first().click();
+    await expect(page).toHaveURL(/\/clients\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: CLIENT })).toBeVisible();
+  } finally {
+    page.off("pageerror", surErreur);
+  }
+  expect(erreurs).toEqual([]);
+});
+
 test("reconnexion par email et mot de passe", async ({ browser }) => {
   const { contexte, page } = await nouveauContexte(browser);
   try {
