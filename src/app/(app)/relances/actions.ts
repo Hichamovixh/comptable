@@ -3,6 +3,7 @@
 import { executer } from "@/lib/action";
 import { contexteEcriture, texte } from "@/lib/auth";
 import { emailConfigure, envoyerEmail } from "@/lib/email";
+import { totalAvoirs, type AvoirLie } from "@/lib/factures";
 import { origine } from "@/lib/origine";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import type { EtatAction } from "@/lib/types";
@@ -20,7 +21,7 @@ export async function preparerRelance(factureId: string, niveau: number): Promis
     const { supabase, entreprise } = await contexteEcriture();
     const { data, error } = await supabase
       .from("factures")
-      .select("numero, date_emission, date_echeance, total_ttc, client_snapshot, clients(email, est_professionnel), paiements(montant)")
+      .select("numero, date_emission, date_echeance, total_ttc, client_snapshot, clients(email, est_professionnel), paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut)")
       .eq("id", factureId)
       .eq("entreprise_id", entreprise.id)
       .eq("statut", "emise")
@@ -29,14 +30,14 @@ export async function preparerRelance(factureId: string, niveau: number): Promis
     const f = data as unknown as {
       numero: string; date_emission: string; date_echeance: string; total_ttc: number;
       client_snapshot: { email?: string; est_professionnel?: boolean } | null;
-      clients: { email: string; est_professionnel: boolean } | null; paiements: { montant: number }[];
+      clients: { email: string; est_professionnel: boolean } | null; paiements: { montant: number }[]; avoirs: AvoirLie[] | null;
     };
     const { data: jeton } = await supabase.rpc("creer_partage", { p_type: "facture", p_document: factureId });
     const infos = {
       numero: f.numero,
       dateEmission: f.date_emission,
       echeance: f.date_echeance,
-      reste: Number(f.total_ttc) - f.paiements.reduce((t, p) => t + Number(p.montant), 0),
+      reste: Number(f.total_ttc) - f.paiements.reduce((t, p) => t + Number(p.montant), 0) - totalAvoirs(f.avoirs),
       entreprise: entreprise.raison_sociale,
       lien: jeton ? `${await origine()}/p/${jeton}` : undefined,
       iban: entreprise.iban || undefined,

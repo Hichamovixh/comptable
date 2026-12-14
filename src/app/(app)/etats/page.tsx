@@ -5,6 +5,7 @@ import { contexte } from "@/lib/auth";
 import { estimerIS } from "@/lib/calc";
 import { bilan, compteDeResultat, type Rubrique, type Solde } from "@/lib/etats";
 import { ajouterJours, aujourdhui, dateFr, eur } from "@/lib/format";
+import { totalAvoirs, type AvoirLie } from "@/lib/factures";
 import { exerciceCourant } from "@/lib/periodes";
 import { annulerDotations, comptabiliserDotations } from "../immobilisations/actions";
 import { chargerImmobilisations, dotationsAPasser } from "@/lib/immobilisations";
@@ -51,7 +52,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
       supabase.from("depenses").select("id", { count: "exact", head: true }).eq("entreprise_id", entreprise.id).gte("date_depense", debut).lte("date_depense", fin).is("justificatif_path", null),
       supabase.from("depenses").select("id", { count: "exact", head: true }).eq("entreprise_id", entreprise.id).lte("date_depense", fin).is("date_paiement", null),
       supabase.from("operations_bancaires").select("id", { count: "exact", head: true }).eq("entreprise_id", entreprise.id).lte("date_operation", fin).eq("statut", "a_traiter"),
-      supabase.from("factures").select("id, total_ttc, paiements(montant)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture").lte("date_echeance", ajouterJours(jour, -90)),
+      supabase.from("factures").select("id, total_ttc, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture").lte("date_echeance", ajouterJours(jour, -90)),
     ]),
   ]);
   if (error) throw new Error(error.message);
@@ -59,8 +60,8 @@ export default async function PageEtats(props: PageProps<"/etats">) {
   const cr = compteDeResultat(soldesEx);
   const b = bilan((sCumul ?? []) as Solde[], soldesEx);
   const [brouillons, sansJustif, nonPayees, opsATraiter, vieilles] = controles;
-  const douteuses = ((vieilles.data ?? []) as { total_ttc: number; paiements: { montant: number }[] }[])
-    .filter((f) => Number(f.total_ttc) - f.paiements.reduce((t, p) => t + Number(p.montant), 0) > 0.005).length;
+  const douteuses = ((vieilles.data ?? []) as { total_ttc: number; paiements: { montant: number }[]; avoirs: AvoirLie[] | null }[])
+    .filter((f) => Number(f.total_ttc) - f.paiements.reduce((t, p) => t + Number(p.montant), 0) - totalAvoirs(f.avoirs) > 0.005).length;
   const isFaite = cr.impot > 0;
   const avantIS = cr.resultat + cr.impot;
   const clos = fin < jour;

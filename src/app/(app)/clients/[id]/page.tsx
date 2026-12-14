@@ -13,7 +13,7 @@ export default async function PageClient(props: PageProps<"/clients/[id]">) {
   const { supabase, entreprise, peutEcrire } = await contexte();
   const [{ data }, { data: f }, { data: d }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
-    supabase.from("factures").select("*, paiements(montant), clients(nom, email)").eq("client_id", id).order("created_at", { ascending: false }),
+    supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("devis").select("*").eq("client_id", id).order("date_devis", { ascending: false }),
   ]);
   if (!data) notFound();
