@@ -54,7 +54,16 @@ Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MIS
    ```
 
 Intégration continue (`.github/workflows/ci.yml`, à chaque push) : types, lint, tests unitaires, cohérence code ↔ base,
-build, migrations + scénarios de sécurité sur PostgreSQL 17, validation Factur-X.
+build, migrations + scénarios de sécurité sur PostgreSQL 17, validation Factur-X, et **test de bout en bout** (job `e2e`) :
+pile Supabase locale (`supabase start`, configuration `supabase/config.toml`, confirmation d'email désactivée pour cette
+pile uniquement) + application compilée + Playwright (`e2e/`).
+
+- `npm run test:e2e` : parcours complet dans un navigateur (inscription, entreprise, paramètres, devis avec nouveau client,
+  acceptation en ligne sans compte, facture, émission, Factur-X, encaissement, dépense avec justificatif, import CSV et
+  rapprochement, FEC, isolement entre deux comptes, tâche quotidienne). En local : `supabase start`, puis
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`)
+  et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
+  si elle ne tourne pas déjà sur le port 3000).
 
 - `npm run test:coherence` : vérifie sans base de données que chaque appel de fonction SQL, table, colonne, filtre et jointure
   utilisé par le code existe dans les migrations (et signale les jointures ambiguës).
