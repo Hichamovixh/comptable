@@ -11,3 +11,100 @@
 -- ---------------------------------------------------------------------
 alter function public.creer_partage(text, uuid) set search_path = public, extensions;
 alter function public._creer_partage(text, uuid, uuid) set search_path = public, extensions;
+
+-- ---------------------------------------------------------------------
+-- 2. Cloisonnement entre entreprises des références (clés étrangères) :
+--    une clé étrangère ne vérifie que l'existence de la ligne, pas son
+--    entreprise. Sans ce contrôle, un membre pouvait rattacher à sa facture
+--    le client d'une autre entreprise (instantané copié à l'émission par
+--    une fonction SECURITY DEFINER), ou créer un lien public vers la facture
+--    d'une autre entreprise. L'entreprise d'une ligne devient immuable.
+-- ---------------------------------------------------------------------
+create or replace function public._exiger_meme_entreprise(p_table text, p_id uuid, p_entreprise uuid, p_libelle text)
+returns void language plpgsql set search_path = public as $$
+declare v_ent uuid;
+begin
+  if p_id is null then return; end if;
+  execute format('select entreprise_id from public.%I where id = $1', p_table) into v_ent using p_id;
+  if v_ent is distinct from p_entreprise then
+    raise exception '% introuvable dans cette entreprise', p_libelle;
+  end if;
+end;
+$$;
+
+create or replace function public._meme_entreprise()
+returns trigger language plpgsql security definer set search_path = public as $$
+-- PL/pgSQL n'évalue pas « a and b » en court-circuit : un champ absent de la
+-- table ne doit être lu que dans la branche de sa table (IF imbriqués).
+declare maj boolean := tg_op = 'UPDATE';
+begin
+  if maj and new.entreprise_id is distinct from old.entreprise_id then
+    raise exception 'Changement d''entreprise interdit';
+  end if;
+  if tg_table_name in ('devis', 'factures', 'modeles_recurrents') then
+    if not maj or new.client_id is distinct from old.client_id then
+      perform public._exiger_meme_entreprise('clients', new.client_id, new.entreprise_id, 'Client');
+    end if;
+  end if;
+  if tg_table_name = 'factures' then
+    if not maj or new.devis_id is distinct from old.devis_id then
+      perform public._exiger_meme_entreprise('devis', new.devis_id, new.entreprise_id, 'Devis');
+    end if;
+    if not maj or new.facture_origine_id is distinct from old.facture_origine_id then
+      perform public._exiger_meme_entreprise('factures', new.facture_origine_id, new.entreprise_id, 'Facture d''origine');
+      if new.facture_origine_id is not null then
+        if (select type from public.factures where id = new.facture_origine_id) <> 'facture' then
+          raise exception 'Un avoir se rattache à une facture (pas à un avoir)';
+        end if;
+      end if;
+    end if;
+  elsif tg_table_name = 'trajets' then
+    if not maj or new.vehicule_id is distinct from old.vehicule_id then
+      perform public._exiger_meme_entreprise('vehicules', new.vehicule_id, new.entreprise_id, 'Véhicule');
+    end if;
+  elsif tg_table_name = 'immobilisations' then
+    if not maj or new.depense_id is distinct from old.depense_id then
+      perform public._exiger_meme_entreprise('depenses', new.depense_id, new.entreprise_id, 'Dépense');
+    end if;
+  elsif tg_table_name = 'relances' then
+    perform public._exiger_meme_entreprise('factures', new.facture_id, new.entreprise_id, 'Facture');
+  elsif tg_table_name = 'partages' then
+    if not maj or (new.type, new.document_id) is distinct from (old.type, old.document_id) then
+      perform public._exiger_meme_entreprise(case new.type when 'devis' then 'devis' else 'factures' end,
+                                             new.document_id, new.entreprise_id, 'Document');
+    end if;
+  elsif tg_table_name = 'operations_bancaires' then
+    if not maj or new.paiement_id is distinct from old.paiement_id then
+      perform public._exiger_meme_entreprise('paiements', new.paiement_id, new.entreprise_id, 'Encaissement');
+    end if;
+    if not maj or new.depense_id is distinct from old.depense_id then
+      perform public._exiger_meme_entreprise('depenses', new.depense_id, new.entreprise_id, 'Dépense');
+    end if;
+    if not maj or new.od_id is distinct from old.od_id then
+      perform public._exiger_meme_entreprise('ecritures_od', new.od_id, new.entreprise_id, 'Écriture');
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['clients', 'devis', 'factures', 'paiements', 'depenses', 'ecritures_od', 'operations_bancaires',
+                           'articles', 'partages', 'modeles_recurrents', 'relances', 'vehicules', 'trajets', 'immobilisations'] loop
+    execute format('create trigger %I before insert or update on public.%I for each row execute function public._meme_entreprise()',
+                   t || '_meme_entreprise', t);
+  end loop;
+end;
+$$;
+
+-- Fonctions internes : jamais exécutables par les rôles clients
+-- (Supabase accorde EXECUTE par défaut à anon / authenticated / service_role).
+revoke all on function public._exiger_meme_entreprise(text, uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public._meme_entreprise() from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'revoke all on function public._exiger_meme_entreprise(text, uuid, uuid, text) from service_role';
+  end if;
+end $$;
