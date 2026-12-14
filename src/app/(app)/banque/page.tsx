@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { listerDepensesOuvertes, listerFacturesOuvertes } from "@/lib/banque/requetes";
@@ -67,7 +68,7 @@ function CarteOperation({ op, factures, depenses, comptes, historique, franchise
     <details className="carte">
       <summary className="flex cursor-pointer flex-wrap items-center gap-3">
         <span className="w-24 tabular-nums text-discret">{dateFr(op.date_operation)}</span>
-        <span className="min-w-0 flex-1 truncate">{op.libelle || "—"}</span>
+        <span className="min-w-0 flex-1 truncate" title={op.libelle}>{op.libelle || "—"}</span>
         {(sf.length > 0 || sd.length > 0) && <span className="pastille border-accent text-accent">suggestion</span>}
         <span className={`num w-28 font-semibold ${credit ? "text-succes" : ""}`}>{credit ? "+" : ""}{eur(op.montant)}</span>
       </summary>
@@ -75,7 +76,7 @@ function CarteOperation({ op, factures, depenses, comptes, historique, franchise
       <div className="mt-3 space-y-3 border-t border-bord pt-3">
         {sf.map((s) => (
           <div key={s.cible.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <FormulaireAction action={rapprocherFacture.bind(null, op.id, s.cible.id)} libelle={`Encaisser ${s.cible.numero}`}>{null}</FormulaireAction>
+            <FormulaireAction action={rapprocherFacture.bind(null, op.id, s.cible.id)} libelle={`Encaisser ${s.cible.numero}`} descriptionBouton={`Rapprocher cette opération de la facture ${s.cible.numero} (${s.cible.client})`}>{null}</FormulaireAction>
             <span>{s.cible.client} — reste dû {eur(s.cible.reste)}</span>
             <span className="text-xs text-discret">({s.raisons.join(", ")})</span>
           </div>
@@ -103,14 +104,14 @@ function CarteOperation({ op, factures, depenses, comptes, historique, franchise
             <FormulaireAction action={creerDepenseDepuisOperation.bind(null, op.id)} libelle="Créer la dépense" variante="normal" className="rounded-md border border-bord p-3">
               <p className="etiquette">Nouvelle dépense payée (pensez à joindre la facture ensuite)</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                <input name="fournisseur" defaultValue={devinerFournisseur(op.libelle)} className="champ" aria-label="Fournisseur" required />
+                <input name="fournisseur" defaultValue={devinerFournisseur(op.libelle)} className="champ" aria-label="Fournisseur" placeholder="Fournisseur" required />
                 <select name="compte" defaultValue={compte} className="champ" aria-label="Catégorie">
                   {comptes.map((c) => <option key={c.numero} value={c.numero}>{c.libelle}</option>)}
                 </select>
                 <select name="taux_tva" defaultValue={franchise ? "0" : "20"} className="champ" aria-label="Taux de TVA">
                   {[20, 10, 5.5, 2.1, 0].map((t) => <option key={t} value={t}>TVA {t} %</option>)}
                 </select>
-                <input name="libelle" placeholder="Libellé (facultatif)" className="champ" />
+                <input name="libelle" placeholder="Libellé (facultatif)" aria-label="Libellé de la dépense (facultatif)" className="champ" />
               </div>
             </FormulaireAction>
           )}
@@ -121,14 +122,14 @@ function CarteOperation({ op, factures, depenses, comptes, historique, franchise
               <select id={`od-${op.id}`} name="contrepartie" className="champ">
                 {(credit ? OD_CREDIT : OD_DEBIT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
-              <input name="libelle" placeholder="Libellé (facultatif)" className="champ" />
+              <input name="libelle" placeholder="Libellé (facultatif)" aria-label="Libellé du mouvement (facultatif)" className="champ" />
             </div>
           </FormulaireAction>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <FormulaireAction action={ignorerOperation.bind(null, op.id)} libelle="Ignorer" variante="normal">{null}</FormulaireAction>
-          <FormulaireAction action={supprimerOperation.bind(null, op.id)} libelle="Supprimer (import erroné)" variante="danger" confirmation="Supprimer cette opération importée ?">{null}</FormulaireAction>
+          <FormulaireAction action={ignorerOperation.bind(null, op.id)} libelle="Ignorer" variante="normal" descriptionBouton="Ignorer cette opération (annulable depuis « Traitées »)">{null}</FormulaireAction>
+          <FormulaireAction action={supprimerOperation.bind(null, op.id)} libelle="Supprimer (import erroné)" variante="danger" confirmation="Supprimer cette opération importée ? À réserver aux lignes importées par erreur.">{null}</FormulaireAction>
         </div>
       </div>
     </details>
@@ -167,8 +168,8 @@ export default async function PageBanque(props: PageProps<"/banque">) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titre mr-auto">Banque</h1>
-        <Link href="/banque" className={vue === "a_traiter" ? "btn border-accent" : "btn"}>À traiter ({nbATraiter ?? 0})</Link>
-        <Link href="/banque?vue=traitees" className={vue === "traitees" ? "btn border-accent" : "btn"}>Traitées</Link>
+        <Link href="/banque" className={vue === "a_traiter" ? "btn border-accent" : "btn"} aria-current={vue === "a_traiter" ? "page" : undefined}>À traiter ({nbATraiter ?? 0})</Link>
+        <Link href="/banque?vue=traitees" className={vue === "traitees" ? "btn border-accent" : "btn"} aria-current={vue === "traitees" ? "page" : undefined}>Traitées</Link>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -192,7 +193,13 @@ export default async function PageBanque(props: PageProps<"/banque">) {
 
       {vue === "a_traiter" ? (
         <div className="space-y-2">
-          {ops.length === 0 && <p className="carte text-sm text-discret">Rien à traiter. Importez un relevé pour commencer.</p>}
+          {ops.length === 0 && (
+            <EtatVide titre="Aucune opération à traiter" aide="banque">
+              {peutEcrire
+                ? "Téléchargez un relevé au format CSV ou OFX depuis l'espace en ligne de votre banque, puis importez-le ci-dessus. Chaque opération apparaîtra ici avec des suggestions : facture à encaisser, dépense à régler ou dépense à créer."
+                : "Toutes les opérations importées ont été traitées."}
+            </EtatVide>
+          )}
           {ops.map((op) =>
             peutEcrire ? (
               <CarteOperation key={op.id} op={op} factures={factures} depenses={depenses} comptes={comptes} historique={historique} franchise={entreprise.regime_tva === "franchise"} />
@@ -203,8 +210,10 @@ export default async function PageBanque(props: PageProps<"/banque">) {
         </div>
       ) : (
         <div className="carte overflow-x-auto">
+          {ops.length === 0 && <p className="text-sm text-discret">Aucune opération traitée pour l'instant.</p>}
+          {ops.length > 0 && (
           <table className="tableau">
-            <thead><tr><th>Date</th><th>Libellé</th><th>Traitement</th><th className="num">Montant</th><th /></tr></thead>
+            <thead><tr><th>Date</th><th>Libellé</th><th>Traitement</th><th className="num">Montant</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {ops.map((op) => (
                 <tr key={op.id}>
@@ -214,13 +223,14 @@ export default async function PageBanque(props: PageProps<"/banque">) {
                   <td className="num">{eur(op.montant)}</td>
                   <td className="text-right">
                     {peutEcrire && (
-                      <FormulaireAction action={annulerRapprochement.bind(null, op.id)} libelle="Annuler" variante="normal" confirmation="Annuler ce traitement ? L'encaissement ou l'écriture créés seront supprimés.">{null}</FormulaireAction>
+                      <FormulaireAction action={annulerRapprochement.bind(null, op.id)} libelle="Annuler" variante="normal" confirmation="Annuler ce traitement ? L'encaissement ou l'écriture créés seront supprimés." descriptionBouton={`Annuler le traitement de l'opération du ${dateFr(op.date_operation)}`}>{null}</FormulaireAction>
                     )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          )}
         </div>
       )}
     </div>

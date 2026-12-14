@@ -57,16 +57,17 @@ export default async function PageTva(props: PageProps<"/tva">) {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titre mr-auto">TVA {annee}</h1>
         {(["mois", "trimestre", "annee"] as const).map((v) => (
-          <Link key={v} href={`/tva?annee=${annee}&vue=${v}`} className={v === vue ? "btn border-accent" : "btn"}>
+          <Link key={v} href={`/tva?annee=${annee}&vue=${v}`} className={v === vue ? "btn border-accent" : "btn"} aria-current={v === vue ? "page" : undefined}>
             {v === "mois" ? "Mensuel (CA3)" : v === "trimestre" ? "Trimestriel" : "Annuel (CA12)"}
           </Link>
         ))}
-        <Link className="btn" href={`/tva?annee=${annee - 1}&vue=${vue}`}>←</Link>
-        <Link className="btn" href={`/tva?annee=${annee + 1}&vue=${vue}`}>→</Link>
+        <Link className="btn" href={`/tva?annee=${annee - 1}&vue=${vue}`} aria-label={`Année ${annee - 1}`} title={`Année ${annee - 1}`}>←</Link>
+        <Link className="btn" href={`/tva?annee=${annee + 1}&vue=${vue}`} aria-label={`Année ${annee + 1}`} title={`Année ${annee + 1}`}>→</Link>
       </div>
       <p className="text-sm text-discret">
         {entreprise.tva_sur_debits ? "Option sur les débits : TVA exigible à la facturation." : "TVA exigible à l'encaissement (prestations de services)."}
-        {" "}TVA déductible retenue à la date de paiement des dépenses. Montants à reporter sur votre déclaration (espace professionnel impots.gouv).
+        {" "}TVA déductible retenue à la date de paiement des dépenses. Montants à reporter sur votre déclaration (espace professionnel impots.gouv.fr).{" "}
+        <Link href="/aide#tva" className="text-accent hover:underline">Comment lire ce tableau ?</Link>
       </p>
       <div className="carte overflow-x-auto">
         <table className="tableau">

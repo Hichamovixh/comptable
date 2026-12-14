@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { enregistrerSociete } from "./actions";
@@ -14,8 +15,9 @@ function Champ(props: { nom: string; label: string; valeur?: string | number; ty
         required={props.requis}
         step={props.type === "number" ? "any" : undefined}
         className="champ"
+        aria-describedby={props.aide ? `${props.nom}-aide` : undefined}
       />
-      {props.aide && <p className="mt-1 text-xs text-discret">{props.aide}</p>}
+      {props.aide && <p id={`${props.nom}-aide`} className="mt-1 text-xs text-discret">{props.aide}</p>}
     </div>
   );
 }
@@ -27,14 +29,17 @@ export default async function PageParametres() {
   return (
     <div className="space-y-4">
       <h1 className="titre">Paramètres de la société</h1>
-      <p className="text-sm text-discret">Ces informations figurent sur vos devis et factures (mentions obligatoires).</p>
+      <p className="text-sm text-discret">
+        Ces informations figurent sur vos devis et factures (mentions obligatoires).{" "}
+        <Link href="/aide#demarrer" className="text-accent hover:underline">Que mettre dans chaque champ ?</Link>
+      </p>
       {!estAdmin && <p className="carte text-sm">Lecture seule : seuls les administrateurs modifient ces paramètres.</p>}
-      <FormulaireAction action={enregistrerSociete} className="carte">
+      <FormulaireAction action={enregistrerSociete} className="carte" libelle="Enregistrer les paramètres">
         <div className="grid gap-3 sm:grid-cols-3">
           <Champ nom="raison_sociale" label="Raison sociale" valeur={s.raison_sociale} requis />
           <Champ nom="forme_juridique" label="Forme juridique" valeur={s.forme_juridique ?? "SASU"} />
           <Champ nom="capital" label="Capital social (€)" type="number" valeur={s.capital ?? 1000} requis />
-          <Champ nom="siren" label="SIREN" valeur={s.siren} requis />
+          <Champ nom="siren" label="SIREN" valeur={s.siren} requis aide="9 chiffres, sur votre extrait Kbis ou avis de situation Insee." />
           <Champ nom="rcs_ville" label="RCS (ville du greffe)" valeur={s.rcs_ville} />
           <Champ nom="tva_intra" label="N° TVA intracommunautaire" valeur={s.tva_intra} />
           <Champ nom="code_ape" label="Code APE/NAF" valeur={s.code_ape} />
@@ -50,7 +55,7 @@ export default async function PageParametres() {
           <Champ nom="ville" label="Ville" valeur={s.ville} />
           <Champ nom="email" label="Email" type="email" valeur={s.email} />
           <Champ nom="telephone" label="Téléphone" valeur={s.telephone} />
-          <Champ nom="iban" label="IBAN" valeur={s.iban} />
+          <Champ nom="iban" label="IBAN" valeur={s.iban} aide="Imprimé sur les factures avec un QR code de virement." />
           <Champ nom="bic" label="BIC" valeur={s.bic} />
           <div />
           <div>
@@ -63,7 +68,7 @@ export default async function PageParametres() {
           </div>
           <label className="flex items-center gap-2 pt-5 text-sm">
             <input type="checkbox" name="tva_sur_debits" defaultChecked={s.tva_sur_debits ?? false} />
-            Option TVA sur les débits
+            Option pour la TVA sur les débits
           </label>
           <div />
           <Champ nom="debut_exercice" label="Début d'exercice" type="date" valeur={s.debut_exercice ?? `${annee}-01-01`} requis />

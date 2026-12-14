@@ -52,6 +52,11 @@ export function messageErreur(e: unknown): string {
     if (/row-level security|Accès refusé/i.test(e.message)) {
       return "Action impossible : accès en lecture seule ou abonnement inactif (voir Abonnement)";
     }
+    // Messages techniques (anglais) traduits en consignes compréhensibles
+    if (/duplicate key value/i.test(e.message)) return "Cet élément existe déjà : vérifiez qu'il n'a pas été saisi deux fois.";
+    if (/violates foreign key constraint/i.test(e.message)) return "Suppression impossible : cet élément est utilisé ailleurs (devis, facture, dépense…).";
+    if (/violates (check|not-null) constraint|invalid input syntax/i.test(e.message)) return "Valeur refusée : vérifiez les montants, les dates et les champs obligatoires.";
+    if (/fetch failed|failed to fetch|network|ECONNREFUSED|ETIMEDOUT/i.test(e.message)) return "Connexion au serveur impossible : vérifiez votre connexion internet puis réessayez.";
     return e.message;
   }
   return "Erreur inattendue";
@@ -64,7 +69,7 @@ export function texte(fd: FormData, cle: string, max = 500): string {
 
 export function nombre(fd: FormData, cle: string): number {
   const v = Number(String(fd.get(cle) ?? "").replace(",", ".").replace(/\s/g, ""));
-  if (!Number.isFinite(v)) throw new Error(`Valeur numérique invalide : ${cle}`);
+  if (!Number.isFinite(v)) throw new Error(`Nombre invalide (champ « ${cle.replaceAll("_", " ")} ») : utilisez des chiffres, avec une virgule pour les décimales`);
   return v;
 }
 

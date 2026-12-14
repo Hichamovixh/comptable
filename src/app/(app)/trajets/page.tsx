@@ -46,18 +46,18 @@ export default async function PageTrajets(props: PageProps<"/trajets">) {
           <h1 className="titre">Trajets et indemnités kilométriques {annee}</h1>
           <p className="text-sm text-discret">Véhicule personnel utilisé pour l'entreprise : barème fiscal {ANNEE_BAREME}, progressif sur l'année (+20 % pour un véhicule électrique).</p>
         </div>
-        <Link className="btn" href={`/trajets?annee=${annee - 1}`}>← {annee - 1}</Link>
-        <Link className="btn" href={`/trajets?annee=${annee + 1}`}>{annee + 1} →</Link>
+        <Link className="btn" href={`/trajets?annee=${annee - 1}`} aria-label={`Trajets ${annee - 1}`}>← {annee - 1}</Link>
+        <Link className="btn" href={`/trajets?annee=${annee + 1}`} aria-label={`Trajets ${annee + 1}`}>{annee + 1} →</Link>
       </div>
 
       {peutEcrire && vehicules.length === 0 && (
         <FormulaireAction action={ajouterVehicule} libelle="Ajouter le véhicule" className="carte">
           <p className="mb-2 text-sm">Commencez par déclarer le véhicule utilisé (puissance fiscale : case P.6 de la carte grise).</p>
           <div className="grid gap-2 sm:grid-cols-4">
-            <input name="nom" placeholder="Nom (ex. Clio)" className="champ" required />
-            <input name="puissance_cv" type="number" min={1} max={50} placeholder="Puissance fiscale (CV)" className="champ" required />
-            <input name="proprietaire" placeholder="Propriétaire (bénéficiaire)" defaultValue={email} className="champ" />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="electrique" /> 100 % électrique</label>
+            <label className="text-sm"><span className="etiquette">Nom du véhicule</span><input name="nom" placeholder="Ex. : Clio" className="champ" required /></label>
+            <label className="text-sm"><span className="etiquette">Puissance fiscale (CV)</span><input name="puissance_cv" type="number" min={1} max={50} className="champ" required /></label>
+            <label className="text-sm"><span className="etiquette">Propriétaire (bénéficiaire)</span><input name="proprietaire" defaultValue={email} className="champ" /></label>
+            <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="electrique" /> 100 % électrique</label>
           </div>
         </FormulaireAction>
       )}
@@ -98,13 +98,23 @@ export default async function PageTrajets(props: PageProps<"/trajets">) {
                   <td>
                     {l.rembourse ? <Link href={`/depenses?annee=${annee}`} className="pastille border-succes text-succes">Note créée</Link>
                       : peutEcrire && fin < aujourdhui() ? (
-                        <FormulaireAction action={genererNote.bind(null, l.vehicule.id, debut, fin)} libelle="Générer la note de frais" variante="normal">{null}</FormulaireAction>
+                        <FormulaireAction action={genererNote.bind(null, l.vehicule.id, debut, fin)} libelle="Générer la note de frais" variante="normal" descriptionBouton={`Générer la note de frais de ${MOIS[l.mois - 1]} (${l.vehicule.nom})`}>{null}</FormulaireAction>
                       ) : <span className="text-xs text-discret">{fin < aujourdhui() ? "à rembourser" : "mois en cours"}</span>}
                   </td>
                 </tr>
               );
             })}
-            {lignes.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun trajet en {annee}.</td></tr>}
+            {lignes.length === 0 && (
+              <tr>
+                <td colSpan={5} className="text-discret">
+                  Aucun trajet en {annee}.{" "}
+                  {peutEcrire && (vehicules.length === 0
+                    ? "Déclarez d'abord votre véhicule ci-dessus, puis notez chaque déplacement professionnel."
+                    : "Notez vos déplacements professionnels avec le formulaire ci-dessus : l'indemnité du mois se calcule toute seule.")}
+                  {" "}<Link href="/aide#trajets" className="text-accent hover:underline">Lire le guide</Link>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
         <p className="mt-2 text-xs text-discret">La note crée une dépense « à payer » au bénéficiaire (compte 625100, sans TVA). Remboursez-la par virement, puis rapprochez-le dans Banque.</p>
@@ -114,7 +124,7 @@ export default async function PageTrajets(props: PageProps<"/trajets">) {
         <section className="carte overflow-x-auto">
           <h2 className="mb-2 font-medium">Journal des trajets (justificatif en cas de contrôle)</h2>
           <table className="tableau">
-            <thead><tr><th>Date</th><th>Motif</th><th>Trajet</th><th className="num">Km</th><th /></tr></thead>
+            <thead><tr><th>Date</th><th>Motif</th><th>Trajet</th><th className="num">Km</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {trajets.map((x) => (
                 <tr key={x.id}>
@@ -124,7 +134,7 @@ export default async function PageTrajets(props: PageProps<"/trajets">) {
                   <td className="num">{Number(x.km).toLocaleString("fr-FR")}</td>
                   <td className="text-right">
                     {peutEcrire && !x.note_depense_id && (
-                      <FormulaireAction action={supprimerTrajet.bind(null, x.id)} libelle="×" variante="normal" confirmation="Supprimer ce trajet ?">{null}</FormulaireAction>
+                      <FormulaireAction action={supprimerTrajet.bind(null, x.id)} libelle="×" variante="normal" confirmation={`Supprimer le trajet du ${dateFr(x.date_trajet)} (${x.motif}) ?`} descriptionBouton={`Supprimer le trajet du ${dateFr(x.date_trajet)}`}>{null}</FormulaireAction>
                     )}
                   </td>
                 </tr>

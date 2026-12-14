@@ -1,3 +1,4 @@
+import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { TAUX_TVA } from "@/lib/types";
@@ -11,7 +12,7 @@ function Champs({ a, franchise }: { a?: Article; franchise: boolean }) {
       <input name="designation" defaultValue={a?.designation} className="champ" placeholder="Désignation" aria-label="Désignation" required />
       <input name="unite" defaultValue={a?.unite} className="champ" placeholder="Unité (j, h…)" aria-label="Unité" />
       <input name="prix_unitaire_ht" defaultValue={a ? String(a.prix_unitaire_ht) : ""} inputMode="decimal" className="champ" placeholder="Prix HT" aria-label="Prix unitaire HT" required />
-      <select name="taux_tva" defaultValue={String(franchise ? 0 : a?.taux_tva ?? 20)} className="champ" aria-label="TVA" disabled={franchise}>
+      <select name="taux_tva" defaultValue={String(franchise ? 0 : a?.taux_tva ?? 20)} className="champ" aria-label="Taux de TVA" disabled={franchise}>
         {TAUX_TVA.map((t) => <option key={t} value={t}>{t} %</option>)}
       </select>
       {franchise && <input type="hidden" name="taux_tva" value="0" />}
@@ -38,7 +39,7 @@ export default async function PageCatalogue() {
         </p>
       </div>
       {peutEcrire && (
-        <FormulaireAction action={ajouterArticle} libelle="Ajouter" className="carte">
+        <FormulaireAction action={ajouterArticle} libelle="Ajouter au catalogue" className="carte">
           <Champs franchise={franchise} />
         </FormulaireAction>
       )}
@@ -46,17 +47,25 @@ export default async function PageCatalogue() {
         {articles.map((a) =>
           peutEcrire ? (
             <div key={a.id} className="carte flex flex-wrap items-end gap-2">
-              <FormulaireAction action={modifierArticle.bind(null, a.id)} libelle="Enregistrer" variante="normal" className="flex flex-1 flex-wrap items-end gap-2">
+              <FormulaireAction action={modifierArticle.bind(null, a.id)} libelle="Enregistrer" variante="normal" className="flex flex-1 flex-wrap items-end gap-2" descriptionBouton={`Enregistrer la prestation ${a.designation}`}>
                 <Champs a={a} franchise={franchise} />
               </FormulaireAction>
               <span className="text-xs text-discret">{a.utilisations} utilisation(s)</span>
-              <FormulaireAction action={supprimerArticle.bind(null, a.id)} libelle="Supprimer" variante="danger" confirmation="Retirer cette prestation du catalogue ?">{null}</FormulaireAction>
+              <FormulaireAction action={supprimerArticle.bind(null, a.id)} libelle="Supprimer" variante="danger" confirmation={`Retirer « ${a.designation} » du catalogue ? Les devis et factures déjà créés ne changent pas.`} descriptionBouton={`Supprimer la prestation ${a.designation}`}>{null}</FormulaireAction>
             </div>
           ) : (
             <div key={a.id} className="carte text-sm">{a.designation} — {a.prix_unitaire_ht} € / {a.unite || "unité"}</div>
           ),
         )}
-        {articles.length === 0 && <p className="carte text-sm text-discret">Vide pour l'instant : il se remplit tout seul avec vos premiers devis et factures.</p>}
+        {articles.length === 0 && (
+          <EtatVide
+            titre="Catalogue vide pour l'instant"
+            actions={peutEcrire ? [{ href: "/devis/nouveau", libelle: "Créer un devis" }, { href: "/factures/nouvelle", libelle: "Créer une facture" }] : []}
+          >
+            Il se remplit tout seul avec les lignes de vos devis et factures. Vous pouvez aussi ajouter dès maintenant vos prestations
+            habituelles avec le formulaire ci-dessus : elles seront proposées, avec leur prix, dès les premières lettres tapées.
+          </EtatVide>
+        )}
       </div>
     </div>
   );

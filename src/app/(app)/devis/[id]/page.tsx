@@ -36,7 +36,7 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="titre mr-auto">Devis {d.numero}</h1>
-        <Link href={`/imprimer/devis/${d.id}`} className="btn" target="_blank">Aperçu / PDF</Link>
+        <Link href={`/imprimer/devis/${d.id}`} className="btn" target="_blank" aria-label="Aperçu et PDF (nouvel onglet)">Aperçu / PDF</Link>
         {peutEcrire && (
           <FormulaireAction action={dupliquerDevis.bind(null, d.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
         )}

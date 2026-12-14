@@ -40,13 +40,17 @@ export default async function PageRelances() {
             {!direct && <span className="block text-xs text-discret">Nécessite l'envoi direct d'emails (service à configurer). En attendant, relancez en un clic ci-dessous.</span>}
             {direct && auto && <span className="block text-xs text-discret">Chaque matin, les relances dues partent par email à vos clients (copie de réponse vers votre adresse).</span>}
           </span>
-          <FormulaireAction action={basculerRelancesAuto.bind(null, !auto)} libelle={auto ? "Désactiver" : "Activer"} variante={auto ? "normal" : "primaire"}>{null}</FormulaireAction>
+          <FormulaireAction action={basculerRelancesAuto.bind(null, !auto)} libelle={auto ? "Désactiver" : "Activer"} variante={auto ? "normal" : "primaire"} descriptionBouton={auto ? "Désactiver les relances automatiques" : "Activer les relances automatiques"}>{null}</FormulaireAction>
         </div>
       )}
 
       <section className="space-y-2">
         <h2 className="font-medium">À relancer ({aRelancer.length})</h2>
-        {aRelancer.length === 0 && <p className="carte text-sm text-discret">Aucune relance à faire. 👌</p>}
+        {aRelancer.length === 0 && (
+          <p className="carte text-sm text-discret">
+            Aucune relance à faire pour le moment. Une facture impayée apparaît ici automatiquement {PALIERS[1].jours} jours après son échéance, avec un message prêt à envoyer.
+          </p>
+        )}
         {aRelancer.map((r) => (
           <div key={r.facture_id} className="carte flex flex-wrap items-center gap-3 text-sm">
             <div className="mr-auto">
@@ -56,7 +60,7 @@ export default async function PageRelances() {
               </div>
             </div>
             <span className={`pastille ${r.niveau === 3 ? "border-danger text-danger" : ""}`}>{PALIERS[r.niveau].nom}</span>
-            {peutEcrire && <BoutonRelancer factureId={r.facture_id} niveau={r.niveau} libelle="Relancer" />}
+            {peutEcrire && <BoutonRelancer factureId={r.facture_id} niveau={r.niveau} libelle="Relancer" description={`Relancer ${r.client} pour la facture ${r.numero}`} />}
           </div>
         ))}
       </section>
@@ -65,6 +69,7 @@ export default async function PageRelances() {
         <section className="carte overflow-x-auto">
           <h2 className="mb-2 font-medium">Historique</h2>
           <table className="tableau">
+            <thead><tr><th>Date</th><th>Facture</th><th>Palier</th><th>Canal</th><th>Destinataire</th></tr></thead>
             <tbody>
               {historique.map((x) => (
                 <tr key={x.id}>

@@ -55,7 +55,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="titre mr-auto">{titre} brouillon</h1>
-          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn">Aperçu</Link>
+          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn" aria-label="Aperçu (nouvel onglet)">Aperçu</Link>
         </div>
         {f.type === "avoir" && (
           <p className="carte text-sm">Avoir lié à une facture émise : ajustez les lignes au montant à créditer (montants positifs).</p>
@@ -68,15 +68,15 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
               <p className="mb-2 text-sm text-discret">
                 L'émission attribue un numéro définitif et fige le document. Toute correction passera ensuite par un avoir.
               </p>
-              <FormulaireAction action={emettreFacture.bind(null, f.id)} libelle={`Émettre ${titre.toLowerCase()} (${eur(f.total_ttc)})`} confirmation="Émettre définitivement ce document ?">
+              <FormulaireAction action={emettreFacture.bind(null, f.id)} libelle={`Émettre ${titre.toLowerCase()} (${eur(f.total_ttc)})`} confirmation="Émettre définitivement ce document ? Il recevra son numéro et ne sera plus modifiable (correction uniquement par avoir).">
                 <label className="etiquette" htmlFor="date_emission">Date d'émission</label>
                 <input id="date_emission" name="date_emission" type="date" defaultValue={jour} className="champ w-auto" />
               </FormulaireAction>
             </div>
-            <FormulaireAction action={supprimerBrouillon.bind(null, f.id)} libelle="Supprimer le brouillon" variante="danger" confirmation="Supprimer ce brouillon ?">{null}</FormulaireAction>
+            <FormulaireAction action={supprimerBrouillon.bind(null, f.id)} libelle="Supprimer le brouillon" variante="danger" confirmation="Supprimer définitivement ce brouillon ?">{null}</FormulaireAction>
           </>
         ) : (
-          <p className="carte text-sm">Lecture seule.</p>
+          <p className="carte text-sm">Accès en lecture seule.</p>
         )}
       </div>
     );
@@ -92,13 +92,13 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
           <a href={`/api/facturx/${f.id}?dl=1`} className="btn" title="PDF/A-3 avec données structurées EN 16931 : le format de la facture électronique">
             Télécharger (Factur-X)
           </a>
-          <a href={`/api/facturx/${f.id}?format=xml`} className="btn">XML</a>
-          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn">Imprimer</Link>
+          <a href={`/api/facturx/${f.id}?format=xml`} className="btn" title="Données structurées seules (XML CII), pour un logiciel ou une plateforme de facturation" aria-label="Télécharger le XML Factur-X">XML</a>
+          <Link href={`/imprimer/facture/${f.id}`} target="_blank" className="btn" aria-label="Imprimer (nouvel onglet)">Imprimer</Link>
           {peutEcrire && (
             <FormulaireAction action={dupliquerFacture.bind(null, f.id)} libelle="Dupliquer" variante="normal">{null}</FormulaireAction>
           )}
           {peutEcrire && f.type === "facture" && (
-            <FormulaireAction action={creerModeleDepuisFacture.bind(null, f.id)} libelle="Rendre récurrente" variante="normal">{null}</FormulaireAction>
+            <FormulaireAction action={creerModeleDepuisFacture.bind(null, f.id)} libelle="Rendre récurrente" variante="normal" descriptionBouton="Créer une facturation récurrente à partir de cette facture">{null}</FormulaireAction>
           )}
           {peutEcrire && f.type === "facture" && (
             <FormulaireAction action={creerAvoir.bind(null, f.id)} libelle="Créer un avoir" variante="normal" confirmation="Créer un avoir (brouillon) sur cette facture ?">{null}</FormulaireAction>
@@ -123,7 +123,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         <div className="carte space-y-3">
           <h2 className="font-medium">Encaissements</h2>
           <table className="tableau">
-            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th className="num">Montant</th><th /></tr></thead>
+            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th className="num">Montant</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {paiements.map((p) => (
                 <tr key={p.id}>
@@ -133,12 +133,12 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
                   <td className="num">{eur(p.montant)}</td>
                   <td className="text-right">
                     {peutEcrire && (
-                      <FormulaireAction action={supprimerPaiement.bind(null, p.id)} libelle="×" variante="normal" confirmation="Supprimer cet encaissement ?">{null}</FormulaireAction>
+                      <FormulaireAction action={supprimerPaiement.bind(null, p.id)} libelle="×" variante="normal" confirmation={`Supprimer l'encaissement de ${eur(p.montant)} du ${dateFr(p.date_paiement)} ?`} descriptionBouton={`Supprimer l'encaissement du ${dateFr(p.date_paiement)}`}>{null}</FormulaireAction>
                     )}
                   </td>
                 </tr>
               ))}
-              {paiements.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun encaissement.</td></tr>}
+              {paiements.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun encaissement pour l'instant. Enregistrez-le ci-dessous, ou rapprochez le virement reçu depuis Banque.</td></tr>}
             </tbody>
           </table>
           {peutEcrire && reste > 0 && (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EtatVide } from "@/components/EtatVide";
 import { contexte } from "@/lib/auth";
 import { dateFr, eur } from "@/lib/format";
 import type { Modele } from "@/components/FormModele";
@@ -26,34 +27,42 @@ export default async function PageRecurrentes() {
           <h1 className="titre">Factures récurrentes</h1>
           <p className="text-sm text-discret">Abonnements, maintenance, infogérance : la facture part toute seule chaque période.</p>
         </div>
-        {peutEcrire && <Link href="/factures/recurrentes/nouveau" className="btn-primaire">+ Nouvelle récurrence</Link>}
+        {peutEcrire && <Link href="/factures/recurrentes/nouveau" className="btn-primaire">Nouvelle récurrence</Link>}
       </div>
       {modeles.length > 0 && (
         <div className="carte text-sm">Revenu récurrent : <strong>{eur(mensuelHt)} HT / mois</strong> ({eur(mensuelHt * 12)} HT / an)</div>
       )}
-      <div className="carte overflow-x-auto">
-        <table className="tableau">
-          <thead><tr><th>Récurrence</th><th>Client</th><th className="num">Montant HT</th><th>Prochaine</th><th>Mode</th><th>État</th></tr></thead>
-          <tbody>
-            {modeles.map((m) => (
-              <tr key={m.id}>
-                <td><Link href={`/factures/recurrentes/${m.id}`} className="text-accent hover:underline">{m.nom || m.objet || "Sans nom"}</Link></td>
-                <td>{m.clients?.nom}</td>
-                <td className="num">{eur(m.total_ht)} {FREQ[m.frequence]}</td>
-                <td>{m.actif ? dateFr(m.prochaine_date) : "—"}</td>
-                <td className="text-xs">{m.envoyer_auto ? "Émise et envoyée" : m.emettre_auto ? "Émise automatiquement" : "Brouillon à valider"}</td>
-                <td>
-                  {m.derniere_erreur ? <span className="pastille border-danger text-danger">À vérifier</span>
-                    : m.actif ? <span className="pastille border-succes text-succes">Active</span> : <span className="pastille">Suspendue</span>}
-                </td>
-              </tr>
-            ))}
-            {modeles.length === 0 && (
-              <tr><td colSpan={6} className="text-discret">Aucune facturation récurrente. Astuce : depuis une facture émise, cliquez « Rendre récurrente ».</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {modeles.length === 0 ? (
+        <EtatVide
+          titre="Aucune facturation récurrente"
+          aide="recurrentes"
+          actions={peutEcrire ? [{ href: "/factures/recurrentes/nouveau", libelle: "Créer une récurrence", primaire: true }, { href: "/factures", libelle: "Partir d'une facture existante" }] : []}
+        >
+          Pour un abonnement, une maintenance ou un forfait mensuel : définissez une fois le client, les lignes et la fréquence, la facture est
+          ensuite créée automatiquement à chaque période. Astuce : depuis une facture émise, cliquez sur « Rendre récurrente ».
+        </EtatVide>
+      ) : (
+        <div className="carte overflow-x-auto">
+          <table className="tableau">
+            <thead><tr><th>Récurrence</th><th>Client</th><th className="num">Montant HT</th><th>Prochaine</th><th>Mode</th><th>État</th></tr></thead>
+            <tbody>
+              {modeles.map((m) => (
+                <tr key={m.id}>
+                  <td><Link href={`/factures/recurrentes/${m.id}`} className="text-accent hover:underline">{m.nom || m.objet || "Sans nom"}</Link></td>
+                  <td>{m.clients?.nom}</td>
+                  <td className="num">{eur(m.total_ht)} {FREQ[m.frequence]}</td>
+                  <td>{m.actif ? dateFr(m.prochaine_date) : "—"}</td>
+                  <td className="text-xs">{m.envoyer_auto ? "Émise et envoyée" : m.emettre_auto ? "Émise automatiquement" : "Brouillon à valider"}</td>
+                  <td>
+                    {m.derniere_erreur ? <span className="pastille border-danger text-danger">À vérifier</span>
+                      : m.actif ? <span className="pastille border-succes text-succes">Active</span> : <span className="pastille">Suspendue</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

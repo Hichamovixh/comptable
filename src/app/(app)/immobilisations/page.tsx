@@ -1,3 +1,4 @@
+import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { dateFr, eur } from "@/lib/format";
@@ -24,7 +25,16 @@ export default async function PageImmobilisations() {
         <div className="carte"><p className="etiquette">Amortissements comptabilisés</p><p className="text-xl font-semibold tabular-nums">{eur(brut - vnc)}</p></div>
         <div className="carte"><p className="etiquette">Valeur nette comptable</p><p className="text-xl font-semibold tabular-nums">{eur(vnc)}</p></div>
       </div>
-      {liste.length === 0 && <p className="carte text-sm text-discret">Aucune immobilisation.</p>}
+      {liste.length === 0 && (
+        <EtatVide
+          titre="Aucune immobilisation"
+          aide="immobilisations"
+          actions={peutEcrire ? [{ href: "/depenses#nouvelle-depense", libelle: "Saisir un achat dans Dépenses", primaire: true }] : []}
+        >
+          Une immobilisation se crée toute seule quand vous enregistrez une dépense avec une catégorie « Immobilisation — … »
+          (ordinateur, logiciel, mobilier, véhicule). Elle apparaît alors ici avec son plan d'amortissement.
+        </EtatVide>
+      )}
       {liste.map(({ immo, plan, dotations, vnc: v }) => (
         <details key={immo.id} className="carte">
           <summary className="flex cursor-pointer flex-wrap items-center gap-3">
@@ -52,7 +62,7 @@ export default async function PageImmobilisations() {
               </tbody>
             </table>
             {peutEcrire && dotations.length === 0 && (
-              <FormulaireAction action={modifierImmobilisation.bind(null, immo.id)} libelle="Enregistrer" variante="normal" className="flex flex-wrap items-end gap-2">
+              <FormulaireAction action={modifierImmobilisation.bind(null, immo.id)} libelle="Enregistrer" variante="normal" className="flex flex-wrap items-end gap-2" descriptionBouton={`Enregistrer l'immobilisation ${immo.libelle}`}>
                 <label className="text-sm"><span className="etiquette">Libellé</span><input name="libelle" defaultValue={immo.libelle} className="champ" /></label>
                 <label className="text-sm"><span className="etiquette">Durée (années)</span><input name="duree_annees" type="number" min={1} max={50} step="0.5" defaultValue={immo.duree_mois / 12} className="champ w-24" /></label>
               </FormulaireAction>
