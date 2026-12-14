@@ -45,7 +45,7 @@ encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifi
 Guide détaillé de mise en ligne (Supabase, Vercel, Stripe, emails) : [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md).
 
 1. Créer un projet Supabase **région UE** (Frankfurt ou Paris).
-2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql`, `0013_immobilisations.sql` et `0014_tva_internationale.sql` (ou `supabase db push`, dans l'ordre des numéros).
+2. SQL Editor → exécuter dans l'ordre `supabase/migrations/0001_init.sql` puis `0002_facturx.sql`, `0003_banque.sql`, `0004_abonnements.sql`, `0005_articles.sql`, `0006_limites_offres.sql`, `0007_partage.sql`, `0008_recurrences_relances.sql`, `0009_pilotage.sql`, `0010_cloture.sql`, `0011_acomptes.sql`, `0012_trajets.sql`, `0013_immobilisations.sql`, `0014_tva_internationale.sql` et `0015_jetons_partage_pgcrypto.sql` (ou `supabase db push`, dans l'ordre des numéros).
 3. Authentication → URL Configuration : `Site URL` = URL publique, ajouter `https://<domaine>/auth/callback` aux Redirect URLs.
 4. `cp .env.example .env.local` et renseigner l'URL et la clé publishable (Project Settings → API).
 5. ```bash
