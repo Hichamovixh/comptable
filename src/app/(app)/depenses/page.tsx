@@ -2,11 +2,12 @@ import Link from "next/link";
 import { FormDepense } from "@/components/FormDepense";
 import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { JoindreJustificatif } from "@/components/JoindreJustificatif";
 import { contexte } from "@/lib/auth";
 import { lectureConfiguree } from "@/lib/lecture-justificatif";
 import { dateFr, eur } from "@/lib/format";
 import type { Compte, Depense } from "@/lib/types";
-import { creerDepense, marquerDepensePayee, supprimerDepense } from "./actions";
+import { creerDepense, joindreJustificatif, marquerDepensePayee, supprimerDepense } from "./actions";
 
 export default async function PageDepenses(props: PageProps<"/depenses">) {
   const sp = await props.searchParams;
@@ -58,7 +59,11 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
           <div className="flex flex-wrap gap-4 text-sm">
             <span>Total HT : <strong>{eur(totalHt)}</strong></span>
             <span>TVA : <strong>{eur(totalTva)}</strong></span>
-            {sansJustif > 0 && <span className="text-danger">{sansJustif} dépense(s) sans justificatif</span>}
+            {sansJustif > 0 && (
+              <span className="text-danger">
+                {sansJustif} dépense(s) sans justificatif{peutEcrire && " : bouton « Joindre » dans la colonne Justificatif (possible même après la clôture)"}
+              </span>
+            )}
           </div>
           <div className="carte overflow-x-auto">
             <table className="tableau">
@@ -78,7 +83,7 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
                         <FormulaireAction action={marquerDepensePayee.bind(null, x.id)} libelle="Payée aujourd'hui" variante="normal" descriptionBouton={`Marquer la dépense ${x.fournisseur} comme payée aujourd'hui`}>{null}</FormulaireAction>
                       ) : "Non"}
                     </td>
-                    <td>{x.justificatif_path ? <a className="text-accent hover:underline" href={`/api/justificatif/${x.id}`} target="_blank" rel="noreferrer" aria-label={`Voir le justificatif de ${x.fournisseur} (nouvel onglet)`}>Voir</a> : <span className="text-discret" title="Aucun justificatif">—</span>}</td>
+                    <td>{x.justificatif_path ? <a className="text-accent hover:underline" href={`/api/justificatif/${x.id}`} target="_blank" rel="noreferrer" aria-label={`Voir le justificatif de ${x.fournisseur} (nouvel onglet)`}>Voir</a> : peutEcrire ? <JoindreJustificatif action={joindreJustificatif.bind(null, x.id)} fournisseur={x.fournisseur} /> : <span className="text-danger" title="Aucun justificatif">Manquant</span>}</td>
                     <td className="text-right">
                       {peutEcrire && (
                         <FormulaireAction action={supprimerDepense.bind(null, x.id)} libelle="×" variante="normal" confirmation={`Supprimer la dépense « ${x.fournisseur} » et son justificatif ? Cette action est définitive.`} descriptionBouton={`Supprimer la dépense ${x.fournisseur}`}>{null}</FormulaireAction>

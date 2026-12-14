@@ -1,0 +1,3 @@
+ligne 73: ERROR:  Période clôturée : le justificatif de cette dépense ne peut plus être remplacé ni retiré
+ligne 74: ERROR:  Période clôturée : le justificatif de cette dépense ne peut plus être remplacé ni retiré
+ligne 84: ERROR:  permission denied for function cabinet_synthese

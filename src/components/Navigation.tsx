@@ -56,23 +56,31 @@ export const GROUPES: Groupe[] = [
   },
 ];
 
+/** Espace cabinet : affiché seulement aux utilisateurs qui suivent plusieurs entreprises ou un dossier client. */
+export const GROUPE_CABINET: Groupe = {
+  titre: "Cabinet",
+  liens: [{ href: "/cabinet", label: "Mes entreprises", icone: "▦" }],
+};
+
+function groupes(cabinet: boolean): Groupe[] {
+  return cabinet ? [GROUPE_CABINET, ...GROUPES] : GROUPES;
+}
+
 function actif(chemin: string, href: string): boolean {
   return chemin === href || chemin.startsWith(`${href}/`);
 }
 
-const TOUS = () => GROUPES.flatMap((g) => g.liens.map((l) => l.href));
-
 /** Lien actif = préfixe le plus long correspondant au chemin. */
-function lienActif(chemin: string): string | undefined {
-  return TOUS().filter((h) => actif(chemin, h)).sort((a, b) => b.length - a.length)[0];
+function lienActif(chemin: string, liste: Groupe[]): string | undefined {
+  return liste.flatMap((g) => g.liens.map((l) => l.href)).filter((h) => actif(chemin, h)).sort((a, b) => b.length - a.length)[0];
 }
 
-function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
-  const courant = lienActif(chemin);
+function Liens({ chemin, liste, surClic }: { chemin: string; liste: Groupe[]; surClic?: () => void }) {
+  const courant = lienActif(chemin, liste);
   const prefixe = useId();
   return (
     <div className="space-y-3">
-      {GROUPES.map((g, i) => (
+      {liste.map((g, i) => (
         <div key={g.titre}>
           <p id={`${prefixe}-groupe-${i}`} className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-discret">{g.titre}</p>
           <ul className="space-y-0.5" aria-labelledby={`${prefixe}-groupe-${i}`}>
@@ -100,11 +108,12 @@ function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
 }
 
 /** Barre latérale (ordinateur) + menu déroulant (mobile), onglet actif mis en évidence. */
-export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNode }) {
+export function Navigation({ entete, pied, cabinet = false }: { entete: ReactNode; pied: ReactNode; cabinet?: boolean }) {
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
-  const hrefCourant = lienActif(chemin);
-  const courant = GROUPES.flatMap((g) => g.liens).find((l) => l.href === hrefCourant);
+  const liste = groupes(cabinet);
+  const hrefCourant = lienActif(chemin, liste);
+  const courant = liste.flatMap((g) => g.liens).find((l) => l.href === hrefCourant);
 
   return (
     <>
@@ -125,7 +134,7 @@ export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNod
         </div>
         {ouvert && (
           <nav id="menu-mobile" aria-label="Menu principal" className="max-h-[75vh] overflow-y-auto border-t border-bord px-4 py-3">
-            <Liens chemin={chemin} surClic={() => setOuvert(false)} />
+            <Liens chemin={chemin} liste={liste} surClic={() => setOuvert(false)} />
             <div className="mt-4 border-t border-bord pt-3">{pied}</div>
           </nav>
         )}
@@ -135,7 +144,7 @@ export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNod
       <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-bord bg-surface lg:flex">
         <div className="border-b border-bord p-3">{entete}</div>
         <nav aria-label="Menu principal" className="flex-1 overflow-y-auto p-3">
-          <Liens chemin={chemin} />
+          <Liens chemin={chemin} liste={liste} />
         </nav>
         <div className="border-t border-bord p-3">{pied}</div>
       </aside>

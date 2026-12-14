@@ -37,8 +37,17 @@ export async function GET(request: NextRequest) {
 
   const { data: adhesions } = await supabase.from("membres").select("entreprise_id").eq("user_id", userId);
   const ids = ((adhesions ?? []) as { entreprise_id: string }[]).map((a) => a.entreprise_id);
-  const voulu = (await cookies()).get(COOKIE_ENTREPRISE)?.value;
-  const entrepriseId = ids.find((i) => i === voulu) ?? ids[0];
+  // Paramètre « entreprise » (espace cabinet) : export d'une entreprise précise, sous réserve d'en être membre ;
+  // sinon entreprise courante (cookie), comme dans le reste de l'application.
+  const demandee = request.nextUrl.searchParams.get("entreprise");
+  let entrepriseId: string | undefined;
+  if (demandee !== null) {
+    entrepriseId = ids.find((i) => i === demandee);
+    if (!entrepriseId) return new NextResponse("Entreprise inaccessible", { status: 403 });
+  } else {
+    const voulu = (await cookies()).get(COOKIE_ENTREPRISE)?.value;
+    entrepriseId = ids.find((i) => i === voulu) ?? ids[0];
+  }
   if (!entrepriseId) return new NextResponse("Aucune entreprise", { status: 403 });
 
   const [{ data: ent }, { data: comptes }] = await Promise.all([

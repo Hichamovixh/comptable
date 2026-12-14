@@ -3,11 +3,9 @@
 import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { arrondi2, aujourdhui } from "@/lib/format";
+import { cheminJustificatif, TAILLE_MAX_JUSTIFICATIF as TAILLE_MAX, verifierJustificatif } from "@/lib/justificatifs";
 import { lectureConfiguree, lireJustificatif, TYPES_LISIBLES, type LectureJustificatif } from "@/lib/lecture-justificatif";
 import type { EtatAction } from "@/lib/types";
-
-const TYPES_OK = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic"];
-const TAILLE_MAX = 10 * 1024 * 1024;
 
 export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {
@@ -39,10 +37,8 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
     let justificatif_path: string | null = null;
     const fichier = fd.get("justificatif");
     if (fichier instanceof File && fichier.size > 0) {
-      if (fichier.size > TAILLE_MAX) throw new Error("Justificatif : 10 Mo maximum");
-      if (!TYPES_OK.includes(fichier.type)) throw new Error("Justificatif : PDF ou image uniquement");
-      const ext = (fichier.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
-      justificatif_path = `${entreprise.id}/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
+      const ext = verifierJustificatif(fichier);
+      justificatif_path = cheminJustificatif(entreprise.id, ext, new Date().getFullYear());
       const { error: errUp } = await supabase.storage.from("justificatifs").upload(justificatif_path, fichier, {
         contentType: fichier.type,
         upsert: false,
@@ -66,6 +62,47 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
       throw new Error(error.message);
     }
     return { ok: "Dépense enregistrée" };
+  });
+}
+
+/**
+ * Justificatif joint après coup à une dépense qui n'en a pas (y compris sur une période clôturée :
+ * le verrou de période l'autorise ; un justificatif existant n'est jamais remplacé ici).
+ */
+export async function joindreJustificatif(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  return executer(async () => {
+    const { supabase, entreprise } = await contexteEcriture();
+    const fichier = fd.get("justificatif");
+    if (!(fichier instanceof File) || fichier.size === 0) throw new Error("Choisissez un fichier (PDF ou photo)");
+    const ext = verifierJustificatif(fichier);
+
+    const { data: dep, error: errLecture } = await supabase
+      .from("depenses")
+      .select("id, justificatif_path")
+      .eq("id", id)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
+    if (errLecture) throw new Error(errLecture.message);
+    if (!dep) throw new Error("Dépense introuvable");
+    if ((dep as { justificatif_path: string | null }).justificatif_path) throw new Error("Cette dépense a déjà un justificatif");
+
+    const chemin = cheminJustificatif(entreprise.id, ext, new Date().getFullYear());
+    const { error: errUp } = await supabase.storage.from("justificatifs").upload(chemin, fichier, { contentType: fichier.type, upsert: false });
+    if (errUp) throw new Error(`Envoi du justificatif : ${errUp.message}`);
+
+    // Condition « sans justificatif » dans la mise à jour : deux envois simultanés ne se remplacent pas
+    const { data: maj, error } = await supabase
+      .from("depenses")
+      .update({ justificatif_path: chemin })
+      .eq("id", id)
+      .eq("entreprise_id", entreprise.id)
+      .is("justificatif_path", null)
+      .select("id");
+    if (error || !maj?.length) {
+      await supabase.storage.from("justificatifs").remove([chemin]);
+      throw new Error(error ? error.message : "Cette dépense a déjà un justificatif");
+    }
+    return { ok: "Justificatif joint" };
   });
 }
 

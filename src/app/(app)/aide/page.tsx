@@ -149,7 +149,7 @@ const GUIDES: Guide[] = [
       <>Une dépense non payée peut être marquée payée plus tard, ou rapprochée du prélèvement dans <L href="/banque">Banque</L>.</>,
     ],
     aSavoir: [
-      <>Le compteur « dépense(s) sans justificatif » vous signale les pièces manquantes : en cas de contrôle, chaque dépense doit être justifiée.</>,
+      <>Le compteur « dépense(s) sans justificatif » vous signale les pièces manquantes : en cas de contrôle, chaque dépense doit être justifiée. Pièce retrouvée plus tard ? Le bouton « Joindre » de la colonne Justificatif l&apos;ajoute à la dépense existante, même après la clôture de l&apos;exercice (un justificatif déjà joint n&apos;est pas remplacé).</>,
       <>En franchise de TVA, la TVA payée n&apos;est pas récupérable : elle est comptée dans la charge.</>,
       <>Un achat durable de 500 € HT ou plus (ordinateur, mobilier…) se saisit avec une catégorie « Immobilisation — … » : voir <a href="#immobilisations" className="text-accent hover:underline">Immobilisations</a>.</>,
     ],
@@ -233,15 +233,20 @@ const GUIDES: Guide[] = [
   },
   {
     id: "expert-comptable",
-    titre: "Inviter son expert-comptable",
-    resume: "Donnez-lui un accès en lecture seule à vos chiffres et au FEC.",
+    titre: "Travailler avec son expert-comptable",
+    resume: "Donnez-lui un accès en lecture seule à vos chiffres et au FEC ; s'il suit plusieurs clients, il les retrouve tous dans son espace cabinet.",
     etapes: [
       <>Dans <L href="/equipe">Équipe</L> (réservé aux administrateurs), saisissez son email et choisissez le rôle « Expert-comptable (lecture seule + FEC) ».</>,
       <>Aucun email n&apos;est envoyé automatiquement : prévenez-le et donnez-lui l&apos;adresse de l&apos;application. Il se connecte, ou crée son compte, avec exactement cet email, et accède alors à votre entreprise.</>,
-      <>Il consulte tout (factures, dépenses, banque, journal, bilan) sans rien pouvoir modifier, et peut exporter le FEC lui-même.</>,
+      <>Il consulte tout (factures, dépenses et justificatifs, banque, TVA, journal, bilan) sans rien pouvoir modifier, et peut exporter le FEC lui-même.</>,
+      <><strong>Côté cabinet</strong> : avec un seul compte, l&apos;expert-comptable invité par plusieurs clients ouvre l&apos;<L href="/cabinet">espace cabinet</L> (menu « Cabinet › Mes entreprises »). Un tableau réunit toutes ses entreprises : exercice en cours, CA HT et résultat à date, opérations bancaires non rapprochées, dépenses sans justificatif, factures en brouillon, TVA de la période en cours, état de clôture de l&apos;exercice précédent et dernière activité.</>,
+      <>Recherche par nom ou SIREN, filtres (« Avec points à traiter », « Exercice à clôturer »…) et tri par colonne. « Ouvrir » bascule l&apos;application sur l&apos;entreprise choisie ; les boutons « FEC » téléchargent directement l&apos;export de l&apos;exercice précédent ou en cours, sans changer d&apos;entreprise.</>,
     ],
-    aSavoir: [<>Avec l&apos;offre Solo, l&apos;expert-comptable peut être invité en plus de l&apos;utilisateur principal. Les autres rôles (membre, administrateur) servent à vos associés ou collaborateurs.</>],
-    liens: [{ href: "/equipe", libelle: "Ouvrir Équipe" }],
+    aSavoir: [
+      <>Avec l&apos;offre Solo, l&apos;expert-comptable peut être invité en plus de l&apos;utilisateur principal. Les autres rôles (membre, administrateur) servent à vos associés ou collaborateurs.</>,
+      <>L&apos;espace cabinet apparaît aussi pour un dirigeant qui gère plusieurs sociétés. Chacun n&apos;y voit que les entreprises dont il est membre ; les chiffres de l&apos;exercice en cours sont provisoires.</>,
+    ],
+    liens: [{ href: "/equipe", libelle: "Ouvrir Équipe" }, { href: "/cabinet", libelle: "Ouvrir l'espace cabinet" }],
   },
   {
     id: "fec",
