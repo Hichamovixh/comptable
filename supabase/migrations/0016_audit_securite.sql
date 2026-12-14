@@ -389,3 +389,20 @@ begin
   delete from public.clotures where id = c.id;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 11. Banque : une opération « rapprochée » dont l'encaissement, la dépense
+--     ou l'OD a été supprimé redevient « à traiter » (au lieu de rester
+--     rapprochée sans contrepartie, hors du compte 512).
+-- ---------------------------------------------------------------------
+create or replace function public.operations_bancaires_coherence()
+returns trigger language plpgsql as $$
+begin
+  if new.statut = 'rapprochee' and new.paiement_id is null and new.depense_id is null and new.od_id is null then
+    new.statut := 'a_traiter';
+  end if;
+  return new;
+end;
+$$;
+create trigger operations_bancaires_coherence before update on public.operations_bancaires
+  for each row execute function public.operations_bancaires_coherence();
