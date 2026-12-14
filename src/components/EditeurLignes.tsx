@@ -79,7 +79,7 @@ export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
               <th className="w-28">PU HT</th>
               {!franchise && <th className="w-24">TVA</th>}
               <th className="w-28 num">Total HT</th>
-              <th className="w-20" />
+              <th className="w-20"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -92,33 +92,33 @@ export function EditeurLignes({ articles = [] }: { articles?: Article[] }) {
                     value={l.designation}
                     onChange={(e) => saisirDesignation(l, e.target.value)}
                     placeholder="Ex. : Journée de conseil"
-                    aria-label="Désignation"
+                    aria-label={`Désignation, ligne ${i + 1}`}
                     required
                   />
                 </td>
                 <td>
-                  <input className="champ" inputMode="decimal" value={l.quantite} onChange={(e) => maj(l.cle, { quantite: e.target.value })} aria-label="Quantité" required />
+                  <input className="champ" inputMode="decimal" value={l.quantite} onChange={(e) => maj(l.cle, { quantite: e.target.value })} aria-label={`Quantité, ligne ${i + 1}`} required />
                 </td>
                 <td>
-                  <input className="champ" value={l.unite} onChange={(e) => maj(l.cle, { unite: e.target.value })} placeholder="j, h, u…" aria-label="Unité" />
+                  <input className="champ" value={l.unite} onChange={(e) => maj(l.cle, { unite: e.target.value })} placeholder="j, h, u…" aria-label={`Unité, ligne ${i + 1}`} />
                 </td>
                 <td>
-                  <input className="champ" inputMode="decimal" value={l.prix} onChange={(e) => maj(l.cle, { prix: e.target.value })} aria-label="Prix unitaire HT" required />
+                  <input className="champ" inputMode="decimal" value={l.prix} onChange={(e) => maj(l.cle, { prix: e.target.value })} aria-label={`Prix unitaire HT, ligne ${i + 1}`} required />
                 </td>
                 {!franchise && (
                   <td>
-                    <select className="champ" value={l.taux} onChange={(e) => maj(l.cle, { taux: Number(e.target.value) as TauxTva })} aria-label="TVA">
+                    <select className="champ" value={l.taux} onChange={(e) => maj(l.cle, { taux: Number(e.target.value) as TauxTva })} aria-label={`Taux de TVA, ligne ${i + 1}`}>
                       {TAUX_TVA.map((t) => <option key={t} value={t}>{t} %</option>)}
                     </select>
                   </td>
                 )}
                 <td className="num pt-3">{eur(nombre(l.quantite) * nombre(l.prix))}</td>
                 <td className="whitespace-nowrap">
-                  <button type="button" className="btn px-1.5" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(i, -1)}>↑</button>
+                  <button type="button" className="btn px-1.5" aria-label={`Monter la ligne ${i + 1}`} disabled={i === 0} onClick={() => deplacer(i, -1)}>↑</button>
                   <button
                     type="button"
                     className="btn ml-1 px-1.5"
-                    aria-label="Supprimer la ligne"
+                    aria-label={`Supprimer la ligne ${i + 1}`}
                     disabled={lignes.length === 1}
                     onClick={() => setLignes((ls) => ls.filter((x) => x.cle !== l.cle))}
                   >

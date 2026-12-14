@@ -10,6 +10,8 @@ type Props = {
   variante?: "primaire" | "normal" | "danger";
   confirmation?: string;
   className?: string;
+  /** Nom accessible du bouton quand le libellé visible est court (ex. « × ») */
+  descriptionBouton?: string;
 };
 
 export function FormulaireAction({
@@ -19,6 +21,7 @@ export function FormulaireAction({
   variante = "primaire",
   confirmation,
   className,
+  descriptionBouton,
 }: Props) {
   const [etat, envoyer, enCours] = useActionState(action, {});
   const classeBouton = variante === "primaire" ? "btn-primaire" : variante === "danger" ? "btn-danger" : "btn";
@@ -35,11 +38,18 @@ export function FormulaireAction({
     >
       {children}
       <div className={seul ? "flex flex-wrap items-center gap-2" : "mt-3 flex flex-wrap items-center gap-3"}>
-        <button type="submit" className={classeBouton} disabled={enCours}>
-          {enCours ? "…" : libelle}
+        <button
+          type="submit"
+          className={classeBouton}
+          disabled={enCours}
+          aria-busy={enCours}
+          aria-label={descriptionBouton}
+          title={descriptionBouton}
+        >
+          {enCours ? (libelle.length <= 3 ? "…" : "En cours…") : libelle}
         </button>
         {etat.erreur && <p className="text-sm text-danger" role="alert">{etat.erreur}</p>}
-        {etat.ok && !etat.erreur && <p className="text-sm text-succes">{etat.ok}</p>}
+        {etat.ok && !etat.erreur && <p className="text-sm text-succes" role="status">{etat.ok}</p>}
       </div>
     </form>
   );
