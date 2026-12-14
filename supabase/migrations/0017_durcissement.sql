@@ -230,3 +230,102 @@ begin
   return case when p_accepte then 'accepte' else 'refuse' end;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 3. Facture de solde : un acompte annulé (entièrement ou en partie) par un
+--    avoir émis n'est déduit que pour sa part non créditée, taux par taux.
+--    Avant : l'acompte était déduit en totalité, le client était sous-facturé
+--    (CA, TVA collectée et créance minorés). Même correction pour le plafond
+--    des acomptes : la part créditée libère le montant du devis.
+--    Scénario : 116_scenario_solde_acompte_avoir.sql
+-- ---------------------------------------------------------------------
+create or replace function public.convertir_devis(p_devis_id uuid)
+returns uuid language plpgsql security invoker set search_path = public as $$
+declare d public.devis; v_id uuid; v_deductions jsonb; v_brouillons integer;
+begin
+  select * into d from public.devis where id = p_devis_id for update;
+  if not found then raise exception 'Devis introuvable'; end if;
+  if d.facture_id is not null then return d.facture_id; end if;
+
+  select count(*) into v_brouillons from public.factures where devis_id = d.id and est_acompte and statut = 'brouillon';
+  if v_brouillons > 0 then raise exception 'Émettez ou supprimez d''abord la facture d''acompte en brouillon'; end if;
+
+  with acomptes as (
+    select f.id, f.numero, f.date_emission, jsonb_array_length(f.ventilation_tva) as nb_taux,
+           (v->>'taux')::numeric as taux, (v->>'base_ht')::numeric as base
+    from public.factures f cross join lateral jsonb_array_elements(f.ventilation_tva) v
+    where f.devis_id = d.id and f.est_acompte and f.type = 'facture' and f.statut = 'emise'
+  ), credits as (
+    select a.facture_origine_id as id, (v->>'taux')::numeric as taux, sum((v->>'base_ht')::numeric) as base
+    from public.factures a cross join lateral jsonb_array_elements(a.ventilation_tva) v
+    where a.type = 'avoir' and a.statut = 'emise' and a.facture_origine_id in (select id from acomptes)
+    group by 1, 2
+  ), restes as (
+    select ac.*, ac.base - coalesce(c.base, 0) as reste, c.base is not null as credite
+    from acomptes ac left join credits c on c.id = ac.id and c.taux = ac.taux
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'designation', 'Déduction acompte ' || r.numero || ' du ' || to_char(r.date_emission, 'DD/MM/YYYY')
+                          || case when r.credite then ' (part non annulée par avoir)' else '' end
+                          || case when r.nb_taux > 1 then ' (TVA ' || r.taux || ' %)' else '' end,
+           'quantite', 1, 'unite', '',
+           'prix_unitaire_ht', -r.reste,
+           'taux_tva', r.taux) order by r.date_emission, r.numero, r.taux), '[]'::jsonb)
+    into v_deductions
+  from restes r
+  where r.reste > 0.005;
+
+  insert into public.factures (entreprise_id, client_id, devis_id, objet, lignes, notes)
+  values (d.entreprise_id, d.client_id, d.id, d.objet, d.lignes || v_deductions, d.notes)
+  returning id into v_id;
+  update public.devis set facture_id = v_id, statut = 'accepte', updated_at = now() where id = d.id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.creer_acompte(p_devis uuid, p_pourcentage numeric)
+returns uuid language plpgsql security invoker set search_path = public as $$
+declare d public.devis; v_deja numeric; v_lignes jsonb; v_id uuid;
+begin
+  if p_pourcentage is null or p_pourcentage <= 0 or p_pourcentage >= 100 then
+    raise exception 'Pourcentage d''acompte entre 0 et 100 %% exclus';
+  end if;
+  select * into d from public.devis where id = p_devis for update;
+  if not found then raise exception 'Devis introuvable'; end if;
+  if d.facture_id is not null then raise exception 'Devis déjà facturé : plus d''acompte possible'; end if;
+  if d.statut = 'refuse' then raise exception 'Devis refusé'; end if;
+  if d.total_ht <= 0 then raise exception 'Devis sans montant'; end if;
+
+  -- Acomptes du devis, nets des avoirs émis sur eux
+  select coalesce(sum(f.total_ht), 0)
+         - coalesce((select sum(a.total_ht) from public.factures a
+                     where a.type = 'avoir' and a.statut = 'emise'
+                       and a.facture_origine_id in (select id from public.factures where devis_id = d.id and est_acompte)), 0)
+    into v_deja
+  from public.factures f where f.devis_id = d.id and f.est_acompte;
+  if v_deja + round(d.total_ht * p_pourcentage / 100, 2) > d.total_ht + 0.005 then
+    raise exception 'Les acomptes dépasseraient le montant du devis (déjà % HT)', v_deja;
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+           'designation', 'Acompte de ' || trim(to_char(p_pourcentage, 'FM990.##')) || ' % sur devis ' || d.numero
+                          || case when d.objet <> '' then ' — ' || d.objet else '' end
+                          || case when jsonb_array_length(d.ventilation_tva) > 1 then ' (TVA ' || (v->>'taux') || ' %)' else '' end,
+           'quantite', 1, 'unite', '',
+           'prix_unitaire_ht', round((v->>'base_ht')::numeric * p_pourcentage / 100, 2),
+           'taux_tva', (v->>'taux')::numeric) order by (v->>'taux')::numeric)
+    into v_lignes
+  from jsonb_array_elements(d.ventilation_tva) v
+  where (v->>'base_ht')::numeric > 0;
+
+  insert into public.factures (entreprise_id, client_id, devis_id, est_acompte, objet, lignes, notes)
+  values (d.entreprise_id, d.client_id, d.id, true,
+          'Acompte sur devis ' || d.numero || case when d.objet <> '' then ' — ' || d.objet else '' end,
+          v_lignes, d.notes)
+  returning id into v_id;
+  if d.statut in ('brouillon', 'envoye') then
+    update public.devis set statut = 'accepte', updated_at = now() where id = d.id;
+  end if;
+  return v_id;
+end;
+$$;
