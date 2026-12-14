@@ -108,3 +108,30 @@ do $$ begin
     execute 'revoke all on function public._exiger_meme_entreprise(text, uuid, uuid, text) from service_role';
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- 3. Liens de partage : un membre ne choisit ni le jeton (devinable), ni le
+--    document, ni le compteur de consultations ; seule la trace d'envoi
+--    (noter_envoi) reste modifiable. Les fonctions SECURITY DEFINER
+--    (document_public, _creer_partage…) s'exécutent sous le propriétaire.
+-- ---------------------------------------------------------------------
+create or replace function public.partages_garde()
+returns trigger language plpgsql as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.jeton !~ '^[A-Za-z0-9_-]{32,64}$' then raise exception 'Jeton de partage invalide'; end if;
+    new.vues := 0;
+    new.vu_le := null;
+    new.cree_le := now();
+    return new;
+  end if;
+  if (new.jeton, new.type, new.document_id, new.vues, new.vu_le, new.cree_le)
+     is distinct from (old.jeton, old.type, old.document_id, old.vues, old.vu_le, old.cree_le) then
+    raise exception 'Lien de partage : seule la trace d''envoi est modifiable';
+  end if;
+  return new;
+end;
+$$;
+create trigger partages_garde before insert or update on public.partages
+  for each row execute function public.partages_garde();
