@@ -203,3 +203,19 @@ end;
 $$;
 create trigger membres_garde before update on public.membres
   for each row execute function public.membres_garde();
+
+-- ---------------------------------------------------------------------
+-- 7. Numérotation des factures : continue et sans trou. Le compteur
+--    « facture » n'est plus incrémentable par un appel direct (seule
+--    l'émission l'utilise, via _prochain_numero).
+-- ---------------------------------------------------------------------
+create or replace function public.prochain_numero(p_entreprise uuid, p_type text, p_annee integer)
+returns integer language plpgsql security definer set search_path = public as $$
+begin
+  if not public.a_acces(p_entreprise, true) then raise exception 'Accès refusé'; end if;
+  if p_type is distinct from 'devis' and p_type is distinct from 'client' then
+    raise exception 'Numéro de facture attribué uniquement à l''émission';
+  end if;
+  return public._prochain_numero(p_entreprise, p_type, p_annee);
+end;
+$$;
