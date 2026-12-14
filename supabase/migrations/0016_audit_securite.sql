@@ -187,3 +187,19 @@ begin
   return v_n;
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 6. Membres : seul le rôle est modifiable (pas l'entreprise ni l'utilisateur,
+--    qui permettaient de déplacer un membre ou d'y substituer un autre compte).
+-- ---------------------------------------------------------------------
+create or replace function public.membres_garde()
+returns trigger language plpgsql as $$
+begin
+  if (new.entreprise_id, new.user_id) is distinct from (old.entreprise_id, old.user_id) then
+    raise exception 'Seul le rôle d''un membre est modifiable';
+  end if;
+  return new;
+end;
+$$;
+create trigger membres_garde before update on public.membres
+  for each row execute function public.membres_garde();

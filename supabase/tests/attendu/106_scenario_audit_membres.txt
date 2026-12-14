@@ -1,0 +1,2 @@
+ligne 11: ERROR:  Seul le rôle d'un membre est modifiable
+ligne 12: ERROR:  Seul le rôle d'un membre est modifiable
