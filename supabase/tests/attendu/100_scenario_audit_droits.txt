@@ -1,0 +1,3 @@
+ligne 31: ERROR:  permission denied for function maj_abonnement
+ligne 32: ERROR:  permission denied for function _generer_factures_recurrentes
+ligne 34: ERROR:  permission denied for function _emettre_facture

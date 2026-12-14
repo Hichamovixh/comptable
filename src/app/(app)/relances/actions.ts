@@ -72,6 +72,16 @@ export async function envoyerRelance(factureId: string, niveau: number, _: EtatA
   return executer(async () => {
     const { supabase, entreprise, email } = await contexteEcriture();
     const a = texte(fd, "a", 200);
+    const n = niveauValide(niveau);
+    // Vérifie la facture avant d'envoyer : pas d'email au nom de l'entreprise pour une facture qui n'est pas la sienne
+    const { data: f } = await supabase
+      .from("factures")
+      .select("id")
+      .eq("id", factureId)
+      .eq("entreprise_id", entreprise.id)
+      .eq("statut", "emise")
+      .maybeSingle();
+    if (!f) throw new Error("Facture introuvable");
     await envoyerEmail({
       a,
       sujet: texte(fd, "sujet", 200),
@@ -79,7 +89,7 @@ export async function envoyerRelance(factureId: string, niveau: number, _: EtatA
       repondreA: entreprise.email || email,
       nomExpediteur: entreprise.raison_sociale,
     });
-    const { error } = await supabase.rpc("enregistrer_relance", { p_facture: factureId, p_niveau: niveauValide(niveau), p_canal: "email", p_destinataire: a });
+    const { error } = await supabase.rpc("enregistrer_relance", { p_facture: factureId, p_niveau: n, p_canal: "email", p_destinataire: a });
     if (error) throw new Error(error.message);
     return { ok: `Relance envoyée à ${a}` };
   });

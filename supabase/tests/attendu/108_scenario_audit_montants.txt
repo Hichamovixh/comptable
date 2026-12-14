@@ -1,0 +1,3 @@
+ligne 7: ERROR:  Quantité ou prix invalide : A
+ligne 8: ERROR:  Quantité ou prix invalide : A
+ligne 9: ERROR:  Quantité ou prix invalide : A

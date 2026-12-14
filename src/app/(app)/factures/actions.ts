@@ -5,6 +5,7 @@ import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
 import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
+import { aujourdhui } from "@/lib/format";
 import type { EtatAction, Nature } from "@/lib/types";
 
 const NATURES: Nature[] = ["services", "biens", "mixte"];
@@ -69,7 +70,7 @@ export async function modifierFacture(id: string, _: EtatAction, fd: FormData): 
 export async function emettreFacture(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
   return executer(async () => {
     const { supabase } = await contexteEcriture();
-    const date = dateOuNull(fd, "date_emission") ?? new Date().toISOString().slice(0, 10);
+    const date = dateOuNull(fd, "date_emission") ?? aujourdhui();
     const { error } = await supabase.rpc("emettre_facture", { p_facture_id: id, p_date: date });
     if (error) throw new Error(error.message);
     return { ok: "Facture émise" };
@@ -116,7 +117,7 @@ export async function ajouterPaiement(factureId: string, _: EtatAction, fd: Form
       facture_id: factureId,
       montant,
       mode,
-      date_paiement: dateOuNull(fd, "date_paiement") ?? new Date().toISOString().slice(0, 10),
+      date_paiement: dateOuNull(fd, "date_paiement") ?? aujourdhui(),
       reference: texte(fd, "reference"),
     });
     if (error) throw new Error(error.message);

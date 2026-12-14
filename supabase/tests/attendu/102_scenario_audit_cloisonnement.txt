@@ -1,0 +1,10 @@
+ligne 17: ERROR:  Client introuvable dans cette entreprise
+ligne 18: ERROR:  Client introuvable dans cette entreprise
+ligne 19: ERROR:  Client introuvable dans cette entreprise
+ligne 21: ERROR:  Client introuvable dans cette entreprise
+ligne 23: ERROR:  Facture d'origine introuvable dans cette entreprise
+ligne 25: ERROR:  Document introuvable dans cette entreprise
+ligne 27: ERROR:  Véhicule introuvable dans cette entreprise
+ligne 28: ERROR:  Facture introuvable dans cette entreprise
+ligne 30: ERROR:  Encaissement introuvable dans cette entreprise
+ligne 33: ERROR:  Changement d'entreprise interdit

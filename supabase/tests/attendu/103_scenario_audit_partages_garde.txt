@@ -1,0 +1,4 @@
+ligne 13: ERROR:  Jeton de partage invalide
+ligne 14: ERROR:  Lien de partage : seule la trace d'envoi est modifiable
+ligne 15: ERROR:  Lien de partage : seule la trace d'envoi est modifiable
+ligne 23: ERROR:  Lien de partage : seule la trace d'envoi est modifiable

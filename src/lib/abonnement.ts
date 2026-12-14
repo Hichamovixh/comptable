@@ -40,13 +40,36 @@ export function planDepuisPrix(priceId: string | undefined, prix: Record<string,
   return trouve ? trouve[0] : null;
 }
 
-type ItemAbonnement = { current_period_end?: number; price?: { id?: string } };
-type AbonnementStripe = { status: string; current_period_end?: number; items?: { data?: ItemAbonnement[] }; metadata?: Record<string, string> };
+type ItemAbonnement = { current_period_start?: number; current_period_end?: number; price?: { id?: string } };
+type AbonnementStripe = {
+  status: string;
+  current_period_start?: number;
+  current_period_end?: number;
+  items?: { data?: ItemAbonnement[] };
+  metadata?: Record<string, string>;
+};
 
-/** Fin de période : sur l'item depuis l'API 2025-03, sur l'abonnement avant. */
+/**
+ * Date de référence enregistrée dans abonnement_fin (champs sur l'item depuis l'API 2025-03, sur l'abonnement avant) :
+ * - abonnement à jour : fin de la période payée ;
+ * - impayé : DÉBUT de la période impayée — le délai de grâce de 14 jours court à partir de l'échec du
+ *   renouvellement, et non de la fin de la période impayée (ce qui offrait ~1 mois et demi gratuit).
+ */
 export function finDePeriode(sub: AbonnementStripe): Date | null {
-  const s = sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end;
+  const item = sub.items?.data?.[0];
+  const s = statutDepuisStripe(sub.status) === "impaye"
+    ? item?.current_period_start ?? sub.current_period_start
+    : item?.current_period_end ?? sub.current_period_end;
   return typeof s === "number" ? new Date(s * 1000) : null;
+}
+
+/**
+ * Un événement concernant un autre abonnement que celui enregistré (ancien abonnement résilié après une
+ * nouvelle souscription, abonnement en double) ne doit pas écraser l'état : seul un abonnement actif
+ * peut remplacer l'abonnement enregistré.
+ */
+export function evenementApplicable(abonnementEnregistre: string | null | undefined, abonnementEvenement: string, statut: StatutAbonnement): boolean {
+  return !abonnementEnregistre || abonnementEnregistre === abonnementEvenement || statut === "actif";
 }
 
 export function joursRestants(dateIso: string, maintenant = new Date()): number {

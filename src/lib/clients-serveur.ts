@@ -13,7 +13,13 @@ export const NOUVEAU_CLIENT = "__nouveau";
  */
 export async function resoudreClient(fd: FormData, supabase: SupabaseClient, entrepriseId: string): Promise<string> {
   const choix = texte(fd, "client_id", 36);
-  if (choix && choix !== NOUVEAU_CLIENT) return choix;
+  if (choix && choix !== NOUVEAU_CLIENT) {
+    // L'identifiant vient du formulaire : il doit désigner un client de l'entreprise courante
+    // (sinon référence vers le client d'une autre entreprise de l'utilisateur, ou d'une entreprise tierce).
+    const { data } = await supabase.from("clients").select("id").eq("id", choix).eq("entreprise_id", entrepriseId).maybeSingle();
+    if (!data) throw new Error("Client introuvable");
+    return choix;
+  }
   if (choix !== NOUVEAU_CLIENT) throw new Error("Choisissez ou créez un client");
 
   const nom = texte(fd, "nc_nom", 200);

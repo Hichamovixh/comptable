@@ -1,0 +1,4 @@
+ligne 13: ERROR:  La réponse du client (bon pour accord) ne peut pas être modifiée
+ligne 20: ERROR:  La réponse du client (bon pour accord) ne peut pas être modifiée
+ligne 21: ERROR:  Devis DE-2026-0001 accepté en ligne par le client : contenu figé (dupliquez-le pour une nouvelle version)
+ligne 22: ERROR:  Devis DE-2026-0001 accepté en ligne par le client : contenu figé (dupliquez-le pour une nouvelle version)

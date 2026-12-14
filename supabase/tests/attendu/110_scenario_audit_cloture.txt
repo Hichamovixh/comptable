@@ -1,0 +1,3 @@
+ligne 10: ERROR:  Date et montants de l'affectation requis
+ligne 17: ERROR:  Accès refusé
+ligne 18: ERROR:  Réservé aux administrateurs (abonnement actif)

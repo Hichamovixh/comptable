@@ -10,8 +10,11 @@ export function dateFr(d: string | null | undefined): string {
   return fmtDate.format(new Date(`${d.slice(0, 10)}T00:00:00Z`));
 }
 
-export function aujourdhui(): string {
-  return new Date().toISOString().slice(0, 10);
+const fmtJourParis = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Date du jour en France (AAAA-MM-JJ) : entre minuit et 1 h/2 h, la date UTC est encore celle de la veille. */
+export function aujourdhui(maintenant = new Date()): string {
+  return fmtJourParis.format(maintenant);
 }
 
 export function ajouterJours(d: string, jours: number): string {
@@ -20,8 +23,15 @@ export function ajouterJours(d: string, jours: number): string {
   return x.toISOString().slice(0, 10);
 }
 
+/**
+ * Arrondi au centime « au plus proche, demi loin de zéro », comme round(x, 2) de PostgreSQL
+ * (source de vérité des totaux) : symétrique pour les montants négatifs (remises, avoirs),
+ * insensible aux erreurs de représentation binaire (1,005 → 1,01), sans « -0 ».
+ */
 export function arrondi2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  const centimes = Math.round(Number((Math.abs(n) * 100).toPrecision(15)));
+  const r = (Math.sign(n) * centimes) / 100;
+  return r === 0 ? 0 : r;
 }
 
 export const LIBELLE_STATUT_DEVIS: Record<string, string> = {

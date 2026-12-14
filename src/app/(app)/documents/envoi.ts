@@ -29,7 +29,8 @@ export async function preparerEnvoi(type: "devis" | "facture", id: string): Prom
     const lien = `${await origine()}/p/${jeton}`;
 
     const table = type === "devis" ? "devis" : "factures";
-    const { data } = await supabase.from(table).select("*, clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).single();
+    const { data } = await supabase.from(table).select("*, clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle();
+    if (!data) throw new Error("Document introuvable dans l'entreprise courante");
     const d = data as Record<string, unknown> & { clients: { nom: string; email: string } };
     const infos = {
       type,
@@ -69,6 +70,17 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
     const sujet = texte(fd, "sujet", 200);
     const corps = texte(fd, "corps", 5000);
     if (!a || !sujet || !corps) throw new Error("Destinataire, objet et message requis");
+    // Le jeton et l'identifiant viennent du navigateur : on n'envoie (depuis le domaine de l'application)
+    // que pour un document de l'entreprise courante, partagé par ce jeton.
+    const { data: partage } = await supabase
+      .from("partages")
+      .select("id")
+      .eq("jeton", jeton)
+      .eq("type", type)
+      .eq("document_id", id)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
+    if (!partage) throw new Error("Document introuvable : rouvrez la fenêtre d'envoi");
 
     const pieces: PieceJointe[] = [];
     if (type === "facture") {
@@ -77,7 +89,8 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
         .select("*, clients(*), origine:facture_origine_id(numero, date_emission)")
         .eq("id", id)
         .eq("entreprise_id", entreprise.id)
-        .single();
+        .maybeSingle();
+      if (!data) throw new Error("Facture introuvable");
       const f = data as Facture & { clients: Client; origine: { numero: string; date_emission: string } | null };
       const { emetteur, client } = partiesFacture(f, entreprise, f.clients);
       const xml = genererCII({ facture: f, emetteur, client, origine: f.origine });
