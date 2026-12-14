@@ -219,3 +219,55 @@ begin
   return public._prochain_numero(p_entreprise, p_type, p_annee);
 end;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 8. Montants des lignes : NaN / ±Infinity (acceptés par le type numeric)
+--    rendaient les totaux NaN et la facture émettable.
+-- ---------------------------------------------------------------------
+create or replace function public.calculer_totaux()
+returns trigger language plpgsql as $$
+declare
+  l jsonb;
+  v_ht numeric(14,2) := 0;
+  v_tva numeric(14,2) := 0;
+  v_vent jsonb := '[]'::jsonb;
+  r record;
+begin
+  if jsonb_typeof(new.lignes) is distinct from 'array' then
+    raise exception 'Les lignes doivent être un tableau';
+  end if;
+  if jsonb_array_length(new.lignes) > 200 then
+    raise exception 'Maximum 200 lignes';
+  end if;
+  for l in select * from jsonb_array_elements(new.lignes) loop
+    if coalesce(trim(l->>'designation'), '') = '' then
+      raise exception 'Chaque ligne doit avoir une désignation';
+    end if;
+    if (l->>'quantite') is null or (l->>'prix_unitaire_ht') is null or (l->>'taux_tva') is null then
+      raise exception 'Ligne incomplète : %', l->>'designation';
+    end if;
+    if not ((l->>'quantite')::numeric > '-Infinity'::numeric and (l->>'quantite')::numeric < 'Infinity'::numeric
+            and (l->>'prix_unitaire_ht')::numeric > '-Infinity'::numeric and (l->>'prix_unitaire_ht')::numeric < 'Infinity'::numeric) then
+      raise exception 'Quantité ou prix invalide : %', l->>'designation';
+    end if;
+    if (l->>'taux_tva')::numeric not in (0, 2.1, 5.5, 10, 20) then
+      raise exception 'Taux de TVA invalide : %', l->>'taux_tva';
+    end if;
+  end loop;
+  for r in
+    select (e->>'taux_tva')::numeric as taux,
+           sum(round((e->>'quantite')::numeric * (e->>'prix_unitaire_ht')::numeric, 2)) as base
+    from jsonb_array_elements(new.lignes) e
+    group by 1 order by 1
+  loop
+    v_ht := v_ht + r.base;
+    v_tva := v_tva + round(r.base * r.taux / 100, 2);
+    v_vent := v_vent || jsonb_build_object('taux', r.taux, 'base_ht', r.base, 'tva', round(r.base * r.taux / 100, 2));
+  end loop;
+  new.total_ht := v_ht;
+  new.total_tva := v_tva;
+  new.total_ttc := v_ht + v_tva;
+  new.ventilation_tva := v_vent;
+  return new;
+end;
+$$;
