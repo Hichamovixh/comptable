@@ -5,6 +5,7 @@ import { Navigation } from "@/components/Navigation";
 import { SelecteurEntreprise } from "@/components/SelecteurEntreprise";
 import { abonnementValide, joursRestants } from "@/lib/abonnement";
 import { contexte } from "@/lib/auth";
+import { accesCabinet } from "@/lib/cabinet";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -29,6 +30,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-screen lg:flex">
       <Navigation
+        cabinet={accesCabinet(adhesions)}
         entete={<SelecteurEntreprise courante={entreprise.id} adhesions={adhesions} />}
         pied={
           <div className="flex items-center justify-between gap-2">

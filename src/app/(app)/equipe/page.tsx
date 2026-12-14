@@ -24,6 +24,8 @@ export default async function PageEquipe() {
   ]);
   const membres = (m ?? []) as Membre[];
   const invitations = (i ?? []) as Invitation[];
+  const comptables = membres.filter((x) => x.role === "comptable");
+  const comptablesInvites = invitations.filter((x) => x.role === "comptable");
 
   return (
     <div className="space-y-4">
@@ -61,6 +63,38 @@ export default async function PageEquipe() {
           </tbody>
         </table>
       </div>
+      <section className="carte space-y-2 text-sm" aria-labelledby="titre-expert-comptable">
+        <h2 id="titre-expert-comptable" className="font-medium">Votre expert-comptable</h2>
+        {comptables.length > 0 ? (
+          <p>
+            <span className="pastille border-succes text-succes">Accès actif</span>{" "}
+            {comptables.map((x) => x.email || "Expert-comptable").join(", ")} suit {entreprise.raison_sociale} en lecture seule.
+          </p>
+        ) : comptablesInvites.length > 0 ? (
+          <p>
+            <span className="pastille">Invitation en attente</span>{" "}
+            {comptablesInvites.map((x) => x.email).join(", ")} : l'accès s'ouvre dès sa connexion avec cette adresse.
+          </p>
+        ) : (
+          <p>
+            {estAdmin
+              ? "Invitez-le ci-dessous avec son adresse email professionnelle et le rôle « Expert-comptable » : inutile de lui envoyer des exports chaque mois."
+              : "Un administrateur peut l'inviter avec son adresse email et le rôle « Expert-comptable »."}
+          </p>
+        )}
+        <ul className="list-disc space-y-1 pl-5 text-discret">
+          <li>
+            <strong className="text-texte">Ce qu'il voit</strong> : devis, factures, encaissements, dépenses et leurs justificatifs, banque,
+            TVA, journal, bilan et clôture ; il télécharge le FEC quand il veut.
+          </li>
+          <li><strong className="text-texte">Ce qu'il ne peut pas faire</strong> : modifier, émettre, supprimer ou inviter. Vous retirez son accès à tout moment.</li>
+          <li>
+            <strong className="text-texte">Son espace cabinet</strong> : s'il suit plusieurs clients sur l'application, il les retrouve tous sur un seul
+            écran avec les points à traiter (justificatifs manquants, opérations bancaires non rapprochées, brouillons, TVA, clôture).
+          </li>
+          <li>Son accès ne compte pas dans la limite d'utilisateurs de l'offre Solo et ne lui coûte rien.</li>
+        </ul>
+      </section>
       {estAdmin && places === 0 && (
         <p className="carte text-sm">
           Offre Solo : un seul utilisateur. Vous pouvez inviter votre expert-comptable (lecture seule) ;
