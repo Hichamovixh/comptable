@@ -151,7 +151,7 @@ test("téléchargement du Factur-X", async () => {
 test("envoi de la facture : page client et PDF sans compte", async ({ browser }) => {
   await ouvrir(pageA, `/factures/${factureId}`);
   await pageA.getByRole("button", { name: /Envoyer/ }).click();
-  const champLien = pageA.getByLabel("Lien", { exact: true });
+  const champLien = pageA.getByLabel(/^Lien sécurisé/);
   await expect(champLien).toHaveValue(/\/p\/[A-Za-z0-9_-]+$/);
   const lien = await champLien.inputValue();
 
@@ -195,7 +195,7 @@ test("dépense non payée", async () => {
   await expect(page.getByText("Dépense enregistrée")).toBeVisible();
   const ligne = page.getByRole("row", { name: new RegExp(FOURNISSEUR) });
   await expect(ligne).toContainText(montant("100,00 €"));
-  await expect(ligne.getByRole("button", { name: "Payée auj." })).toBeVisible();
+  await expect(ligne.getByRole("button", { name: /payée aujourd.hui/i })).toBeVisible();
 
   // Justificatif stocké dans le bucket privé et relu via une URL signée
   const href = await ligne.getByRole("link", { name: "Voir" }).getAttribute("href");
