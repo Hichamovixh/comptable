@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 type Lien = { href: string; label: string; icone: string };
 type Groupe = { titre: string; liens: Lien[] };
@@ -51,6 +51,7 @@ export const GROUPES: Groupe[] = [
       { href: "/equipe", label: "Équipe", icone: "⚇" },
       { href: "/abonnement", label: "Abonnement", icone: "★" },
       { href: "/compte", label: "Mon compte", icone: "◉" },
+      { href: "/aide", label: "Aide", icone: "?" },
     ],
   },
 ];
@@ -68,12 +69,13 @@ function lienActif(chemin: string): string | undefined {
 
 function Liens({ chemin, surClic }: { chemin: string; surClic?: () => void }) {
   const courant = lienActif(chemin);
+  const prefixe = useId();
   return (
     <div className="space-y-3">
-      {GROUPES.map((g) => (
+      {GROUPES.map((g, i) => (
         <div key={g.titre}>
-          <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-discret">{g.titre}</p>
-          <ul className="space-y-0.5">
+          <p id={`${prefixe}-groupe-${i}`} className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-discret">{g.titre}</p>
+          <ul className="space-y-0.5" aria-labelledby={`${prefixe}-groupe-${i}`}>
             {g.liens.map((l) => {
               const a = l.href === courant;
               return (
@@ -110,12 +112,19 @@ export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNod
       <div className="no-print sticky top-0 z-20 border-b border-bord bg-surface lg:hidden">
         <div className="flex items-center gap-2 px-4 py-2">
           <div className="min-w-0 flex-1">{entete}</div>
-          <button type="button" className="btn" aria-expanded={ouvert} aria-controls="menu-mobile" onClick={() => setOuvert(!ouvert)}>
-            {ouvert ? "✕ Fermer" : `☰ ${courant?.label ?? "Menu"}`}
+          <button
+            type="button"
+            className="btn"
+            aria-expanded={ouvert}
+            aria-controls="menu-mobile"
+            aria-label={ouvert ? "Fermer le menu" : `Ouvrir le menu (page actuelle : ${courant?.label ?? "aucune"})`}
+            onClick={() => setOuvert(!ouvert)}
+          >
+            <span aria-hidden>{ouvert ? "✕" : "☰"}</span> {ouvert ? "Fermer" : (courant?.label ?? "Menu")}
           </button>
         </div>
         {ouvert && (
-          <nav id="menu-mobile" className="max-h-[75vh] overflow-y-auto border-t border-bord px-4 py-3">
+          <nav id="menu-mobile" aria-label="Menu principal" className="max-h-[75vh] overflow-y-auto border-t border-bord px-4 py-3">
             <Liens chemin={chemin} surClic={() => setOuvert(false)} />
             <div className="mt-4 border-t border-bord pt-3">{pied}</div>
           </nav>
@@ -125,7 +134,7 @@ export function Navigation({ entete, pied }: { entete: ReactNode; pied: ReactNod
       {/* Ordinateur */}
       <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-bord bg-surface lg:flex">
         <div className="border-b border-bord p-3">{entete}</div>
-        <nav className="flex-1 overflow-y-auto p-3">
+        <nav aria-label="Menu principal" className="flex-1 overflow-y-auto p-3">
           <Liens chemin={chemin} />
         </nav>
         <div className="border-t border-bord p-3">{pied}</div>
