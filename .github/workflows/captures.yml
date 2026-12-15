@@ -1,0 +1,69 @@
+name: Captures d'écran
+
+# Captures de l'application réelle avec une entreprise de démonstration (pile Supabase locale jetable).
+# Déclenchement manuel, ou push sur ci/captures. Les images sont publiées sur la branche ci/captures-images.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/captures]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: captures
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    name: Captures (pile Supabase locale + Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CRON_SECRET: cron-secret-captures
+      E2E_BASE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - run: npm ci
+      - run: supabase start
+      - name: Variables de la pile locale (clés de démonstration publiques)
+        run: |
+          supabase status -o env 2>/dev/null > "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY" && test -n "$SECRET_KEY"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Démarrer l'application
+        run: |
+          nohup npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null "$E2E_BASE_URL/login" && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/app.log"; exit 1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run captures
+      - name: Journal de l'application en cas d'échec
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/app.log" || true
+      - name: Publier les images sur ci/captures-images
+        run: |
+          cd captures/images
+          git init -q -b ci/captures-images
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Captures de ${GITHUB_SHA::7} [skip ci]"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci/captures-images
