@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { expect, test, devices, type Browser, type Page } from "@playwright/test";
+import { test, devices, type Browser, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { connecter, creerEntreprise, emailUnique, inscrire, jourDecale, MOT_DE_PASSE, ouvrir } from "../e2e/outils";
 
