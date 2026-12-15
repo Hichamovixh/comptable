@@ -78,7 +78,7 @@ pile uniquement) + application compilée + Playwright (`e2e/`).
 
 Vérifications : `npm test` (lecture des relevés, suggestions, états financiers), `npm run typecheck`, `npx eslint`, `npm run build`.
 Factur-X : `npm run test:facturx` (Java 17+ et Maven requis ; télécharge Mustang dans `.outils/`, génère 4 cas — multi-taux avec remise, avoir, franchise + client étranger, 3 pages — et exige 0 erreur).
-Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test`.
+Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local.sql`, puis la migration et `10_scenario_rls_facturation.sql` sur la base `compta_test` (`COMPTA_TEST_DB=autre_base npm run test:sql` pour plusieurs exécutions en parallèle).
 
 ## Tâche quotidienne
 

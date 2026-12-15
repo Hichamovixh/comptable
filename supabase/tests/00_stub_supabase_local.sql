@@ -1,7 +1,12 @@
 -- Simule auth/storage Supabase sur un Postgres vierge (tests locaux uniquement, NE PAS exécuter sur Supabase).
-drop database if exists compta_test;
-create database compta_test;
-\c compta_test
+-- Base de test : compta_test par défaut, ou psql -v base=autre_nom (plusieurs exécutions en parallèle)
+\if :{?base}
+\else
+  \set base compta_test
+\endif
+drop database if exists :"base";
+create database :"base";
+\c :"base"
 do $$ begin if not exists (select 1 from pg_roles where rolname=$q$authenticated$q$) then create role authenticated nologin; create role anon nologin; create role service_role nologin bypassrls; end if; end $$;
 -- Comme sur Supabase : pgcrypto est préinstallé dans le schéma « extensions », hors du search_path
 -- « public » des fonctions (le « create extension if not exists pgcrypto » de 0001 ne fait alors rien).
