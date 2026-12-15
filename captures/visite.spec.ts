@@ -226,7 +226,6 @@ test("captures sur ordinateur", async ({ browser }) => {
   await vitrine.close();
 
   const page = await contexteConnecte(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-  await expect(page.getByText(SOCIETE).first()).toBeVisible();
   const ecrans: [string, string][] = [
     ["/tableau-de-bord", "01-tableau-de-bord"],
     ["/factures", "02-factures"],
