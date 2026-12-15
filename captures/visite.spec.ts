@@ -135,7 +135,7 @@ async function remplir(sb: SupabaseClient): Promise<void> {
     await sb.from("devis").insert([
       { entreprise_id: ent, client_id: c(4), date_devis: jourDecale(-12), objet: "Déploiement Intune", statut: "envoye", lignes: [ligne("Déploiement Intune et Autopilot", 6, 650), ligne("Documentation et transfert", 1, 900, "forfait")] },
       { entreprise_id: ent, client_id: c(3), date_devis: jourDecale(-4), objet: "Refonte de l'extranet", statut: "envoye", lignes: [ligne("Conception et développement", 1, 4800, "forfait")] },
-      { entreprise_id: ent, client_id: c(2), date_devis: jourDecale(0), objet: "Caisse et Wi-Fi boutique", lignes: [ligne("Installation réseau boutique", 1, 1100, "forfait")] },
+      { entreprise_id: ent, client_id: c(2), date_devis: jourDecale(0), objet: "Caisse et Wi-Fi boutique", statut: "brouillon", lignes: [ligne("Installation réseau boutique", 1, 1100, "forfait")] },
     ]),
     "Devis",
   );
