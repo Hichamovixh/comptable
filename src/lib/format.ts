@@ -10,6 +10,13 @@ export function dateFr(d: string | null | undefined): string {
   return fmtDate.format(new Date(`${d.slice(0, 10)}T00:00:00Z`));
 }
 
+/** Date ou période de prestation affichée : une date AAAA-MM-JJ saisie est mise au format JJ/MM/AAAA, un texte libre est gardé tel quel. */
+export function prestationFr(saisie: string, dateEmission: string | null | undefined): string {
+  const texte = saisie.trim();
+  if (!texte) return dateFr(dateEmission);
+  return /^\d{4}-\d{2}-\d{2}$/.test(texte) ? dateFr(texte) : texte;
+}
+
 const fmtJourParis = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
 
 /** Date du jour en France (AAAA-MM-JJ) : entre minuit et 1 h/2 h, la date UTC est encore celle de la veille. */

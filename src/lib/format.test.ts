@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculerTotaux } from "./calc";
-import { arrondi2 } from "./format";
+import { arrondi2, prestationFr } from "./format";
 
 test("arrondi au centime comme round(x, 2) de PostgreSQL", () => {
   assert.equal(arrondi2(1.005), 1.01);
@@ -28,4 +28,10 @@ test("date du jour en France", async () => {
   assert.equal(aujourdhui(new Date("2026-12-31T23:30:00Z")), "2027-01-01"); // 0 h 30 à Paris (hiver)
   assert.equal(aujourdhui(new Date("2026-07-14T22:15:00Z")), "2026-07-15"); // 0 h 15 à Paris (été)
   assert.equal(aujourdhui(new Date("2026-07-14T21:59:00Z")), "2026-07-14");
+});
+
+test("date de prestation : date ISO formatée, texte libre conservé, date d'émission par défaut", () => {
+  assert.equal(prestationFr("2026-11-07", "2026-11-30"), "07/11/2026");
+  assert.equal(prestationFr("novembre 2026", "2026-11-30"), "novembre 2026");
+  assert.equal(prestationFr("  ", "2026-11-30"), "30/11/2026");
 });

@@ -1,4 +1,4 @@
-import { ajouterJours, dateFr } from "./format";
+import { ajouterJours, dateFr, prestationFr } from "./format";
 import { mentionRegime } from "./tva-internationale";
 import type { Client, Devis, Entreprise, Facture } from "./types";
 
@@ -36,7 +36,7 @@ export function mentionsFacture(
   const infos: [string, string][] = [];
   if (!avoir && f.date_echeance) infos.push(["Échéance", dateFr(f.date_echeance)]);
   infos.push(["Opération", LIBELLE_NATURE[f.nature]]);
-  infos.push(["Date de la prestation", f.date_prestation || dateFr(f.date_emission)]);
+  infos.push(["Date de la prestation", prestationFr(f.date_prestation, f.date_emission)]);
   if (avoir && origine) infos.push(["Facture d'origine", `${origine.numero} du ${dateFr(origine.date_emission)}`]);
 
   const mentions: string[] = [];
