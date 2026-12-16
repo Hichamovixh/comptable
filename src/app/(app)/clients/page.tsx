@@ -14,7 +14,10 @@ export default async function PageClients() {
 
   return (
     <div className="space-y-4">
-      <h1 className="titre">Clients</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="titre mr-auto">Clients</h1>
+        {peutEcrire && <Link href="/clients/import" className="btn">Importer un fichier CSV</Link>}
+      </div>
       {peutEcrire && (
         <details className="carte" open={clients.length === 0}>
           <summary className="cursor-pointer font-medium">Nouveau client</summary>

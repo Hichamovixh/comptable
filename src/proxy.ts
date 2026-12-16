@@ -2,9 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const ROUTES_PUBLIQUES = ["/", "/p", "/legal", "/tarifs", "/opengraph-image", "/robots.txt", "/sitemap.xml", "/login", "/inscription", "/mot-de-passe", "/auth", "/api/stripe/webhook", "/api/pa/webhook", "/api/cron"];
+const ROUTES_PUBLIQUES = ["/", "/p", "/legal", "/tarifs", "/opengraph-image", "/robots.txt", "/sitemap.xml", "/login", "/inscription", "/mot-de-passe", "/auth", "/api/stripe/webhook", "/api/pa/webhook", "/api/cron", "/api/sante", "/modeles"];
 
 export async function proxy(request: NextRequest) {
+  // Santé : doit répondre même si la configuration Supabase est absente ou fausse (c'est ce qu'elle signale)
+  if (request.nextUrl.pathname === "/api/sante") return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
 

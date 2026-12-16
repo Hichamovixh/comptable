@@ -1,0 +1,14 @@
+ligne 21: ERROR:  Balance déséquilibrée : total débit 100.00 ≠ total crédit 99.99 (écart 0.01)
+ligne 22: ERROR:  Ligne 4 : compte invalide (5120), 6 chiffres de classe 1 à 7 attendus
+ligne 23: ERROR:  Ligne 5 : compte invalide (801000), 6 chiffres de classe 1 à 7 attendus
+ligne 24: ERROR:  Compte 391000 inconnu du plan comptable : regroupez-le sur un compte existant de la même classe
+ligne 25: ERROR:  Ligne 1 : débit et crédit positifs attendus
+ligne 45: ERROR:  Une balance d'ouverture a déjà été reprise : cochez « Remplacer la reprise existante »
+ligne 55: ERROR:  Reprise de balance réservée aux administrateurs de l'entreprise (abonnement actif)
+ligne 56: ERROR:  Reprise de balance réservée aux administrateurs de l'entreprise (abonnement actif)
+ligne 59: ERROR:  Reprise de balance réservée aux administrateurs de l'entreprise (abonnement actif)
+ligne 65: ERROR:  Reprise de balance réservée aux administrateurs de l'entreprise (abonnement actif)
+ligne 66: ERROR:  Reprise de balance réservée aux administrateurs de l'entreprise (abonnement actif)
+ligne 72: ERROR:  Des opérations sont déjà enregistrées avant le 01/01/2026 : la reprise doit être datée du premier jour de votre premier exercice dans l'application
+ligne 79: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 85: ERROR:  permission denied for function importer_balance_ouverture

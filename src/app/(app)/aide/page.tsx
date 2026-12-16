@@ -33,10 +33,12 @@ const GUIDES: Guide[] = [
       <>Renseignez les dates de votre <strong>exercice comptable</strong> (souvent du 1er janvier au 31 décembre) et votre délai de paiement habituel (60 jours maximum).</>,
       <>Ajoutez votre <strong>IBAN</strong> et votre BIC : ils sont imprimés sur vos factures, avec un QR code qui pré-remplit le virement chez votre client.</>,
       <>Vous gérez plusieurs sociétés ? Le menu déroulant en haut de la navigation permet de passer de l&apos;une à l&apos;autre, ou d&apos;en ajouter une.</>,
+      <>Vous venez d&apos;un autre logiciel ou d&apos;Excel ? <L href="/clients/import">Importez vos clients</L> et <L href="/catalogue/import">votre catalogue</L> depuis un fichier CSV : séparateur et encodage détectés, colonnes reconnues automatiquement (modifiables), aperçu ligne par ligne avec les erreurs (SIREN invalide, nom vide, taux de TVA non autorisé…) et les doublons (même SIREN ou même nom), à ignorer ou à mettre à jour. Modèles CSV téléchargeables sur chaque page.</>,
+      <>Votre société existait avant ? Dans <L href="/etats/reprise">Bilan &amp; clôture › Reprise N-1</L>, importez la balance de clôture de l&apos;exercice précédent (compte, débit, crédit) : elle doit être équilibrée ; les soldes deviennent les à-nouveaux de votre premier exercice dans l&apos;application.</>,
     ],
     aSavoir: [
       <>Ne changez plus le préfixe des factures après la première facture de l&apos;année : la numérotation doit rester continue.</>,
-      <>Le tableau de bord affiche une liste « Pour bien démarrer » tant que l&apos;IBAN, le premier client ou la première facture manquent.</>,
+      <>Le tableau de bord affiche l&apos;assistant « Pour bien démarrer » : chaque étape (mentions légales, IBAN, clients, première facture, banque, reprise N-1, expert-comptable) se coche d&apos;elle-même quand elle est faite. Bouton « Masquer » pour le replier.</>,
     ],
     liens: [{ href: "/parametres", libelle: "Ouvrir Entreprise" }],
   },

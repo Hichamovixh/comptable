@@ -1,0 +1,10 @@
+ligne 15: ERROR:  permission denied for function _cle_nom
+ligne 16: ERROR:  permission denied for function _siren_valide
+ligne 17: ERROR:  permission denied for function etat_demarrage
+ligne 18: ERROR:  permission denied for table demarrage_masque
+ligne 24: ERROR:  permission denied for function _cle_nom
+ligne 25: ERROR:  permission denied for function _champ
+ligne 26: ERROR:  permission denied for function _ligne
+ligne 27: ERROR:  permission denied for function _compte_reprise
+ligne 61: ERROR:  new row violates row-level security policy for table "demarrage_masque"
+ligne 66: ERROR:  new row violates row-level security policy for table "demarrage_masque"
