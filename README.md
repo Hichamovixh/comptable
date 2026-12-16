@@ -119,7 +119,7 @@ Priorité par impact (voir aussi les risques en bas) :
 
 ### Limites actuelles (à afficher aux clients)
 
-- TVA déductible retenue à la date de paiement (prudent) ; autoliquidation, intracom et immobilisations non gérées automatiquement.
-- Un seul compte bancaire (512000) ; pas d'amortissements automatiques.
+- TVA déductible retenue à la date de paiement (prudent).
+- Un seul compte bancaire (512000).
 - L'outil prépare les chiffres : il ne dépose pas les déclarations.
 - TVA internationale : ventes à distance de biens aux particuliers de l'UE (guichet OSS) et autoliquidation des achats auprès de fournisseurs étrangers non gérées automatiquement.
