@@ -51,7 +51,7 @@ test("complétion des paramètres de la société", async () => {
   await page.getByLabel("IBAN").fill("FR76 3000 6000 0112 3456 7890 189");
   await page.getByLabel("BIC").fill("AGRIFRPP");
   await page.getByLabel("Régime de TVA").selectOption("reel_simplifie");
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.getByRole("button", { name: "Enregistrer les paramètres", exact: true }).click();
   await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
 
   await page.reload();
