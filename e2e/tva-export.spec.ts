@@ -25,6 +25,9 @@ test.afterAll(async () => {
 
 async function client(nom: string, ville: string, pays: string, regime: string, tva: string): Promise<void> {
   await ouvrir(page, "/clients");
+  // Formulaire replié dès qu'un client existe
+  const formulaire = page.locator("details", { hasText: "Nouveau client" });
+  if (!(await formulaire.evaluate((d) => (d as HTMLDetailsElement).open))) await formulaire.locator("summary").click();
   await page.getByLabel("Nom / raison sociale").fill(nom);
   await page.getByLabel("Ville").fill(ville);
   await page.getByLabel("Pays", { exact: true }).fill(pays);

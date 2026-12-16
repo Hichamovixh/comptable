@@ -154,3 +154,43 @@ test("offre Solo : collaborateur refusé, expert-comptable accepté ; email non 
     await c.close();
   }
 });
+
+test("expert-comptable invité qui s'inscrit par l'interface : accès seulement avec un email confirmé, en lecture seule", async ({ browser }) => {
+  const emailExpert = emailUnique("e2e-expert-inscription");
+  await inviter(page, emailExpert, "comptable");
+  await expect(page.getByRole("status").filter({ hasText: "Invitation enregistrée" })).toBeVisible();
+
+  const { contexte: c2, page: p2 } = await nouveauContexte(browser);
+  try {
+    await ouvrir(p2, "/inscription");
+    await p2.getByLabel("Email professionnel").fill(emailExpert);
+    await p2.getByLabel(/Mot de passe/).fill(MOT_DE_PASSE);
+    await p2.getByRole("checkbox").check();
+    await p2.getByRole("button", { name: "Créer mon compte" }).click();
+    await expect(p2.getByRole("status").or(p2.getByRole("heading", { name: /Bienvenue|Ajouter une entreprise/ })).first()).toBeVisible();
+
+    const { data } = await supabaseAdminTest().auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const compte = data.users.find((u) => u.email === emailExpert);
+    expect(compte, "compte créé par l'inscription").toBeTruthy();
+    if (!compte!.email_confirmed_at) {
+      // Confirmation d'email exigée (production) : ni session, ni rattachement avant le lien d'activation
+      await expect(p2.getByRole("status").filter({ hasText: /Vérifiez votre boîte mail/ })).toBeVisible();
+      await ouvrir(p2, "/tableau-de-bord");
+      await expect(p2).toHaveURL(/\/login/);
+      await ouvrir(page, "/equipe");
+      await expect(page.getByRole("row", { name: new RegExp(echapper(emailExpert)) })).toContainText("en attente");
+    } else {
+      // Pile de test sans confirmation d'email (l'inscription vaut confirmation) : rattaché en lecture seule
+      await expect(p2.getByRole("heading", { name: "Ajouter une entreprise" })).toBeVisible();
+      await ouvrir(p2, "/tableau-de-bord");
+      await expect(p2.getByText("Accès expert-comptable : lecture seule.")).toBeVisible();
+      await ouvrir(p2, "/factures/nouvelle");
+      await p2.getByLabel("Client", { exact: true }).selectOption({ label: "Client du membre E2E" });
+      await saisirLigne(p2, 1, "Tentative", "1", "10");
+      await p2.getByRole("button", { name: "Créer le brouillon" }).click();
+      await expect(p2.getByRole("alert").filter({ hasText: "Accès en lecture seule" })).toBeVisible();
+    }
+  } finally {
+    await c2.close();
+  }
+});
