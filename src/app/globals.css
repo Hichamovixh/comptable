@@ -10,6 +10,10 @@
   --sur-accent: #ffffff;
   --danger: #c62828;
   --succes: #1b7f4b;
+  --a-completer-fond: #fff0a6;
+  --a-completer-texte: #3b2f00;
+  --encre: #0d1b3d;
+  --sur-encre: #e9eefc;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +27,10 @@
     --sur-accent: #0f1115;
     --danger: #ef6b6b;
     --succes: #4cc38a;
+    --a-completer-fond: #4a3c00;
+    --a-completer-texte: #ffe58f;
+    --encre: #111a33;
+    --sur-encre: #dfe6fb;
   }
 }
 
@@ -36,6 +44,8 @@
   --color-sur-accent: var(--sur-accent);
   --color-danger: var(--danger);
   --color-succes: var(--succes);
+  --color-encre: var(--encre);
+  --color-sur-encre: var(--sur-encre);
 }
 
 body {
@@ -67,7 +77,18 @@ input[type="range"]:focus-visible {
 }
 @utility num { @apply text-right tabular-nums whitespace-nowrap; }
 @utility pastille { @apply inline-block rounded-full border border-bord px-2 py-0.5 text-xs; }
+@utility a-completer { @apply rounded-sm px-1 font-medium; background: var(--a-completer-fond); color: var(--a-completer-texte); }
 @utility titre { @apply text-xl font-semibold; }
+
+/* Une seule animation sur le site public : les étapes du parcours d'une facture apparaissent l'une après l'autre. */
+@keyframes etape-apparait {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility etape-animee { animation: etape-apparait 420ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .etape-animee { animation: none; }
+}
 
 @media print {
   .no-print { display: none !important; }

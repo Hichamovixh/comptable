@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { abonnementValide } from "@/lib/abonnement";
 import { contexte } from "@/lib/auth";
@@ -37,6 +38,10 @@ export default async function PageAbonnement(props: PageProps<"/abonnement">) {
           <p className="mt-2 text-danger">Dernier paiement refusé : mettez à jour votre moyen de paiement pour éviter le passage en lecture seule.</p>
         )}
       </div>
+
+      <p className="text-sm">
+        <Link href="/tarifs" className="text-accent underline-offset-2 hover:underline">Comparer les offres en détail (tarifs, fonctions incluses)</Link>
+      </p>
 
       {!paiement ? (
         <p className="carte text-sm text-discret">Le paiement en ligne n'est pas encore configuré sur cette installation.</p>

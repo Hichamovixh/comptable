@@ -9,7 +9,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 
 | Module | Ce qui est fait |
 |---|---|
-| **Site public** | Page d'accueil (fonctionnalités, tarifs, FAQ), pages légales (mentions, CGU/CGV, confidentialité valant accord de sous-traitance RGPD) en brouillon, robots.txt et sitemap. Espace client sous `/tableau-de-bord` |
+| **Site public** | Accueil, `/tarifs`, pages légales (voir « Site public et lancement »), robots.txt, sitemap, image Open Graph. Espace client sous `/tableau-de-bord` |
 | Comptes | Inscription email/mot de passe, confirmation, mot de passe oublié, multi-entreprises, sélecteur d'entreprise |
 | Onboarding | SIREN → pré-remplissage via l'annuaire public (raison sociale, adresse, APE), contrôle de Luhn, n° TVA intracom calculé |
 | Équipe | Rôles propriétaire / admin / membre / **expert-comptable (lecture seule)**, invitations par email |
@@ -40,6 +40,17 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 Garde-fous en base (impossibles à contourner depuis le client) : RLS par appartenance à l'entreprise,
 totaux recalculés en SQL, facture émise non modifiable ni supprimable, numérotation sans trou (compteur transactionnel),
 encaissement ≤ reste dû, champs d'abonnement (`plan`, `essai_fin`) non modifiables par l'utilisateur.
+
+## Site public et lancement
+
+- Nom, accroche, offres, prix, durée d'essai, identité de l'éditeur et plateforme agréée partenaire : **uniquement** dans `src/lib/marque.ts`
+  (aucun nom en dur ailleurs). Les valeurs `[À COMPLÉTER : …]` sont surlignées sur le site tant qu'elles ne sont pas remplies.
+- Pages : `/` (captures réelles dans `public/apercus/`), `/tarifs`, `/legal/` mentions légales, CGU, CGV, confidentialité, accord de
+  sous-traitance (art. 28 RGPD), cookies (`/legal/conditions` regroupe les documents acceptés à l'inscription). Brouillons à faire relire
+  par un juriste : passer `TEXTES_LEGAUX_RELUS` à `true` ensuite.
+- SEO : métadonnées et lien canonique par page (`metadonneesPage`, `src/lib/vitrine.ts`), données structurées `SoftwareApplication`
+  sans note ni avis, `app/opengraph-image.tsx` (polices du dépôt).
+- Emails envoyés via Resend : texte brut + HTML habillé (`src/lib/gabarit-email.ts`, en-tête et pied au nom de `MARQUE`).
 
 ## Installation
 
