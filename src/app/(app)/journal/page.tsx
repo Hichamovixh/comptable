@@ -134,7 +134,8 @@ export default async function PageJournal(props: PageProps<"/journal">) {
                 <td className="num">{Number(x.debit) ? eur(x.debit) : ""}</td>
                 <td className="num">{Number(x.credit) ? eur(x.credit) : ""}</td>
                 <td>
-                  {peutEcrire && x.ordre === 1 && idsOD.has(x.source_id) && (
+                  {/* Affectation du résultat et dotations : annulées depuis États financiers (contrôle en base) */}
+                  {peutEcrire && x.ordre === 1 && idsOD.has(x.source_id) && !/^(AFF|AMO)-/.test(x.piece_ref ?? "") && (
                     <FormulaireAction action={supprimerOD.bind(null, x.source_id)} libelle="×" variante="normal" confirmation="Supprimer cette opération diverse et ses écritures ?" descriptionBouton={`Supprimer l'opération diverse ${x.libelle}`}>{null}</FormulaireAction>
                   )}
                 </td>

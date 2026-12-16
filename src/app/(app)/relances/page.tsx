@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { BoutonRelancer } from "@/components/BoutonRelancer";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { ZoneAnnonces } from "@/components/ZoneAnnonces";
 import { contexte } from "@/lib/auth";
 import { emailConfigure } from "@/lib/email";
-import { dateFr, eur } from "@/lib/format";
+import { aujourdhui, dateFr, eur, jourParis } from "@/lib/format";
 import { PALIERS, type NiveauRelance } from "@/lib/relances";
 import { basculerRelancesAuto } from "./actions";
 
@@ -15,7 +16,7 @@ const CANAL: Record<string, string> = { auto: "Automatique", email: "Email", mes
 export default async function PageRelances() {
   const { supabase, entreprise, peutEcrire, estAdmin } = await contexte();
   const [{ data: a, error }, { data: h }] = await Promise.all([
-    supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id }),
+    supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id, p_date: aujourdhui() }),
     supabase.from("relances").select("id, niveau, canal, destinataire, envoyee_le, factures(numero, id)").eq("entreprise_id", entreprise.id).order("envoyee_le", { ascending: false }).limit(30),
   ]);
   if (error) throw new Error(error.message);
@@ -26,6 +27,7 @@ export default async function PageRelances() {
 
   return (
     <div className="space-y-4">
+      <ZoneAnnonces>
       <div>
         <h1 className="titre">Relances</h1>
         <p className="text-sm text-discret">
@@ -73,7 +75,7 @@ export default async function PageRelances() {
             <tbody>
               {historique.map((x) => (
                 <tr key={x.id}>
-                  <td>{dateFr(x.envoyee_le.slice(0, 10))}</td>
+                  <td>{dateFr(jourParis(x.envoyee_le))}</td>
                   <td>{x.factures && <Link href={`/factures/${x.factures.id}`} className="text-accent hover:underline">{x.factures.numero}</Link>}</td>
                   <td>{PALIERS[x.niveau as NiveauRelance]?.nom}</td>
                   <td>{CANAL[x.canal] ?? x.canal}</td>
@@ -84,6 +86,7 @@ export default async function PageRelances() {
           </table>
         </section>
       )}
+      </ZoneAnnonces>
     </div>
   );
 }

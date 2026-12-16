@@ -1,0 +1,7 @@
+ligne 23: ERROR:  new row violates row-level security policy for table "invitations"
+ligne 27: ERROR:  Réservé aux administrateurs (abonnement actif)
+ligne 38: ERROR:  new row violates row-level security policy for table "membres"
+ligne 55: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).
+ligne 56: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).
+ligne 62: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).
+ligne 65: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).

@@ -2,6 +2,7 @@
 
 import { executer } from "@/lib/action";
 import { contexteEcriture, nombre, texte } from "@/lib/auth";
+import { eur } from "@/lib/format";
 import { chargerImmobilisations, dotationsAPasser } from "@/lib/immobilisations";
 import type { EtatAction } from "@/lib/types";
 
@@ -17,7 +18,7 @@ export async function comptabiliserDotations(fin: string): Promise<EtatAction> {
     });
     if (error) throw new Error(error.message);
     const total = lignes.reduce((s, l) => s + l.montant, 0);
-    return { ok: `${data} dotation(s) enregistrée(s) : ${total.toFixed(2)} €` };
+    return { ok: `Dotations aux amortissements comptabilisées : ${eur(total)} (${data} immobilisation(s))` };
   });
 }
 
@@ -26,7 +27,7 @@ export async function annulerDotations(fin: string): Promise<EtatAction> {
     const { supabase, entreprise } = await contexteEcriture();
     const { error } = await supabase.rpc("annuler_dotations", { p_entreprise: entreprise.id, p_fin: fin });
     if (error) throw new Error(error.message);
-    return { ok: "Dotations annulées" };
+    return { ok: "Dotations de l'exercice annulées" };
   });
 }
 

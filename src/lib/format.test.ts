@@ -35,3 +35,11 @@ test("date de prestation : date ISO formatée, texte libre conservé, date d'ém
   assert.equal(prestationFr("novembre 2026", "2026-11-30"), "novembre 2026");
   assert.equal(prestationFr("  ", "2026-11-30"), "30/11/2026");
 });
+
+test("jour d'un horodatage de la base au fuseau de Paris", async () => {
+  const { jourParis } = await import("./format");
+  assert.equal(jourParis("2026-12-14T23:30:00+00:00"), "2026-12-15"); // relance notée à 0 h 30 à Paris
+  assert.equal(jourParis("2026-12-15T10:00:00.123456+00:00"), "2026-12-15");
+  assert.equal(jourParis("2026-07-14T22:15:00Z"), "2026-07-15");
+  assert.equal(jourParis("pas-une-date"), "pas-une-da");
+});

@@ -4,6 +4,7 @@ import { executer } from "@/lib/action";
 import { contexteEcriture, dateOuNull, nombre } from "@/lib/auth";
 import { estimerIS } from "@/lib/calc";
 import { compteDeResultat, type Solde } from "@/lib/etats";
+import { dateFr, eur } from "@/lib/format";
 import type { EtatAction } from "@/lib/types";
 
 export async function constaterIS(debut: string, fin: string): Promise<EtatAction> {
@@ -34,7 +35,7 @@ export async function constaterIS(debut: string, fin: string): Promise<EtatActio
       piece_ref: `IS-${fin.slice(0, 4)}`,
     });
     if (e2) throw new Error(e2.message);
-    return { ok: `IS de ${is.toFixed(2)} € comptabilisé au ${fin}` };
+    return { ok: `Impôt sur les sociétés de ${eur(is)} comptabilisé au ${dateFr(fin)}` };
   });
 }
 
@@ -52,7 +53,7 @@ export async function rouvrirExercice(): Promise<EtatAction> {
     const { supabase, entreprise } = await contexteEcriture();
     const { error } = await supabase.rpc("rouvrir_exercice", { p_entreprise: entreprise.id });
     if (error) throw new Error(error.message);
-    return { ok: "Exercice rouvert" };
+    return { ok: "Exercice rouvert : ses opérations sont de nouveau modifiables" };
   });
 }
 
@@ -78,6 +79,6 @@ export async function annulerAffectation(cloture: string): Promise<EtatAction> {
     const { supabase } = await contexteEcriture();
     const { error } = await supabase.rpc("annuler_affectation", { p_cloture: cloture });
     if (error) throw new Error(error.message);
-    return { ok: "Affectation annulée" };
+    return { ok: "Affectation du résultat annulée" };
   });
 }

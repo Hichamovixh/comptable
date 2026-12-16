@@ -1,37 +1,76 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { choisirTransport, formaterExpediteur, type TransportEmail } from "./email-transport";
 import { habillerEmail } from "./gabarit-email";
+import { supabaseAdmin } from "./supabase/admin";
 
 /**
  * Envoi d'emails transactionnels via l'API HTTP de Resend (aucune dépendance).
  * Facultatif : sans RESEND_API_KEY, l'app propose l'envoi depuis la messagerie de l'utilisateur.
  * L'expéditeur doit être sur un domaine vérifié (SPF/DKIM/DMARC), idéalement un sous-domaine dédié.
  * Chaque message part en texte brut et en HTML (même contenu, habillé par gabarit-email.ts : en-tête, pied avec mentions).
+ * Tests : EMAIL_TRANSPORT=journal enregistre les emails dans journal_emails (voir email-transport.ts).
  */
+function transport(): TransportEmail {
+  return choisirTransport({
+    EMAIL_TRANSPORT: process.env.EMAIL_TRANSPORT,
+    NODE_ENV: process.env.NODE_ENV,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_EXPEDITEUR: process.env.EMAIL_EXPEDITEUR,
+  });
+}
+
 export function emailConfigure(): boolean {
-  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_EXPEDITEUR);
+  return transport().type !== "aucun";
 }
 
 export type PieceJointe = { nom: string; contenu: Buffer; type: string };
 
-export async function envoyerEmail(p: {
+type Email = {
   a: string;
   sujet: string;
   texte: string;
   repondreA?: string;
   nomExpediteur?: string;
   pieces?: PieceJointe[];
-}): Promise<void> {
-  const cle = process.env.RESEND_API_KEY;
-  const expediteur = process.env.EMAIL_EXPEDITEUR;
-  if (!cle || !expediteur) throw new Error("Envoi d'emails non configuré");
+};
+
+/** Transport « journal » : trace complète de l'email (pièces jointes décrites par leur empreinte), aucun envoi. */
+async function journaliser(from: string, p: Email): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from("journal_emails")
+    .insert({
+      expediteur: from,
+      destinataire: p.a,
+      repondre_a: p.repondreA || null,
+      sujet: p.sujet.slice(0, 200),
+      texte: p.texte,
+      pieces: (p.pieces ?? []).map((x) => ({
+        nom: x.nom,
+        type: x.type,
+        taille: x.contenu.length,
+        sha256: createHash("sha256").update(x.contenu).digest("hex"),
+      })),
+    });
+  if (error) throw new Error(`Journal des emails : ${error.message}`);
+}
+
+export async function envoyerEmail(p: Email): Promise<void> {
+  const t = transport();
+  if (t.type === "aucun") throw new Error(t.raison);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.a)) throw new Error("Adresse email du destinataire invalide");
 
   // « Nom de l'entreprise via App <factures@mail.domaine.fr> » : l'adresse reste celle du domaine vérifié
-  const from = p.nomExpediteur ? `${p.nomExpediteur.replace(/[<>"]/g, "").slice(0, 60)} <${expediteur.replace(/^.*<|>.*$/g, "")}>` : expediteur;
+  const from = formaterExpediteur(t.expediteur, p.nomExpediteur);
+  if (t.type === "journal") {
+    await journaliser(from, p);
+    return;
+  }
   const corps = habillerEmail({ texte: p.texte, nomExpediteur: p.nomExpediteur, repondreA: p.repondreA, site: process.env.NEXT_PUBLIC_SITE_URL });
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${t.cle}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(15000),
     body: JSON.stringify({
       from,

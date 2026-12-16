@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { BoutonImprimer } from "@/components/BoutonImprimer";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { ZoneAnnonces } from "@/components/ZoneAnnonces";
 import { contexte } from "@/lib/auth";
 import { estimerIS } from "@/lib/calc";
 import { bilan, compteDeResultat, type Rubrique, type Solde } from "@/lib/etats";
-import { ajouterJours, aujourdhui, dateFr, eur } from "@/lib/format";
+import { ajouterJours, aujourdhui, dateFr, eur, jourParis } from "@/lib/format";
 import { totalAvoirs, type AvoirLie } from "@/lib/factures";
 import { exerciceCourant } from "@/lib/periodes";
 import { annulerDotations, comptabiliserDotations } from "../immobilisations/actions";
@@ -93,6 +94,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
 
   return (
     <div className="space-y-5">
+      <ZoneAnnonces>
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <h1 className="titre">États financiers</h1>
@@ -116,15 +118,15 @@ export default async function PageEtats(props: PageProps<"/etats">) {
         {peutEcrire && !cloture && (aPasser.length > 0 || dejaPassees) && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {aPasser.length > 0 && (
-              <FormulaireAction action={comptabiliserDotations.bind(null, fin)} libelle={`Comptabiliser les dotations (${eur(totalAPasser)})`} variante="normal" confirmation="Enregistrer les dotations aux amortissements de l'exercice ? (avant l'IS)">{null}</FormulaireAction>
+              <FormulaireAction annoncer action={comptabiliserDotations.bind(null, fin)} libelle={`Comptabiliser les dotations (${eur(totalAPasser)})`} variante="normal" confirmation="Enregistrer les dotations aux amortissements de l'exercice ? (avant l'IS)">{null}</FormulaireAction>
             )}
             {dejaPassees && (
-              <FormulaireAction action={annulerDotations.bind(null, fin)} libelle="Annuler les dotations" variante="normal" confirmation="Supprimer les dotations de cet exercice ?">{null}</FormulaireAction>
+              <FormulaireAction annoncer action={annulerDotations.bind(null, fin)} libelle="Annuler les dotations" variante="normal" confirmation="Supprimer les dotations de cet exercice ?">{null}</FormulaireAction>
             )}
           </div>
         )}
         {peutEcrire && entreprise.regime_fiscal === "is" && !isFaite && avantIS > 0 && (
-          <FormulaireAction action={constaterIS.bind(null, debut, fin)} libelle={`Comptabiliser l'IS (${eur(estimerIS(avantIS))})`} variante="normal" confirmation="Comptabiliser l'IS estimé au dernier jour de l'exercice ?">
+          <FormulaireAction annoncer action={constaterIS.bind(null, debut, fin)} libelle={`Comptabiliser l'IS (${eur(estimerIS(avantIS))})`} variante="normal" confirmation="Comptabiliser l'IS estimé au dernier jour de l'exercice ?">
             <p className="mt-3 text-xs text-discret">Taux PME : 15 % jusqu'à 42 500 €, 25 % au-delà (sous conditions : CA &lt; 10 M€, capital libéré et détenu à 75 % par des personnes physiques). Faites valider le calcul définitif (réintégrations fiscales) par un expert-comptable.</p>
           </FormulaireAction>
         )}
@@ -135,7 +137,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
         {cloture ? (
           <>
             <p className="text-sm">
-              <span className="pastille border-succes text-succes">Clôturé</span> le {dateFr(cloture.cloture_le.slice(0, 10))} —
+              <span className="pastille border-succes text-succes">Clôturé</span> le {dateFr(jourParis(cloture.cloture_le))} —
               résultat <strong>{eur(cloture.resultat)}</strong>. Les opérations datées de cet exercice ne sont plus modifiables.
               L'export FEC de l'exercice suivant reprend automatiquement les soldes d'ouverture (à-nouveaux).
             </p>
@@ -149,11 +151,11 @@ export default async function PageEtats(props: PageProps<"/etats">) {
                   <p className="text-xs text-discret">Lors du versement des dividendes, rapprochez le virement dans Banque → « Paiement de dividendes ».</p>
                 )}
                 {estAdmin && peutEcrire && (
-                  <FormulaireAction action={annulerAffectation.bind(null, cloture.id)} libelle="Annuler l'affectation" variante="normal" confirmation="Supprimer les écritures d'affectation ?">{null}</FormulaireAction>
+                  <FormulaireAction annoncer action={annulerAffectation.bind(null, cloture.id)} libelle="Annuler l'affectation" variante="normal" confirmation="Supprimer les écritures d'affectation ?">{null}</FormulaireAction>
                 )}
               </div>
             ) : estAdmin && peutEcrire && Math.abs(resultatClos) >= 0.01 ? (
-              <FormulaireAction action={affecterResultat.bind(null, cloture.id)} libelle="Enregistrer l'affectation" className="rounded-md border border-bord p-3">
+              <FormulaireAction annoncer action={affecterResultat.bind(null, cloture.id)} libelle="Enregistrer l'affectation" className="rounded-md border border-bord p-3">
                 <p className="mb-2 text-sm">
                   <strong>Affectation du résultat</strong> (décision de l'associé unique ou de l'assemblée, dans les 6 mois suivant la clôture).
                   {resultatClos > 0
@@ -170,7 +172,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
               </FormulaireAction>
             ) : null}
             {estAdmin && peutEcrire && derniere?.id === cloture.id && !cloture.affecte_le && (
-              <FormulaireAction action={rouvrirExercice} libelle="Rouvrir l'exercice" variante="normal" confirmation="Rouvrir l'exercice ? À ne faire qu'avant le dépôt des comptes et de la liasse.">{null}</FormulaireAction>
+              <FormulaireAction annoncer action={rouvrirExercice} libelle="Rouvrir l'exercice" variante="normal" confirmation="Rouvrir l'exercice ? À ne faire qu'avant le dépôt des comptes et de la liasse.">{null}</FormulaireAction>
             )}
           </>
         ) : clos ? (
@@ -180,7 +182,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
               et ses soldes seront repris à l'ouverture de l'exercice suivant.
             </p>
             {estAdmin && peutEcrire && (
-              <FormulaireAction action={cloturerExercice.bind(null, debut, fin)} libelle="Clôturer l'exercice" confirmation="Clôturer l'exercice ? Les opérations de cette période ne pourront plus être modifiées (réouverture possible par un administrateur avant affectation).">{null}</FormulaireAction>
+              <FormulaireAction annoncer action={cloturerExercice.bind(null, debut, fin)} libelle="Clôturer l'exercice" confirmation="Clôturer l'exercice ? Les opérations de cette période ne pourront plus être modifiées (réouverture possible par un administrateur avant affectation).">{null}</FormulaireAction>
             )}
           </>
         ) : (
@@ -219,6 +221,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
         Présentation simplifiée établie à partir de vos écritures. Les comptes annuels officiels (liasse 2033 ou 2050, annexe) doivent être
         établis et déposés selon votre régime ; un expert-comptable peut partir directement de votre FEC.
       </p>
+      </ZoneAnnonces>
     </div>
   );
 }

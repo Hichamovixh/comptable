@@ -58,8 +58,8 @@ test("page Relances : facture au palier « Relance ferme », relance par télép
   await expect(carte).toBeVisible();
   await expect(carte).toContainText(CLIENT);
   await expect(carte).toContainText(montant("300,00 €"));
-  // Retard calculé en base (date UTC) : un jour d'écart possible autour de minuit
-  await expect(carte).toContainText(/\((19|20|21) j\)/);
+  // Retard calculé à la date de Paris, en base comme dans l'application (plus d'écart autour de minuit)
+  await expect(carte).toContainText("(20 j)");
   await expect(carte.getByText("Relance ferme", { exact: true })).toBeVisible();
 
   await carte.getByRole("button", { name: `Relancer ${CLIENT} pour la facture ${numeroEchue}` }).click();
@@ -67,6 +67,8 @@ test("page Relances : facture au palier « Relance ferme », relance par télép
   await expect(message.getByLabel("Destinataire")).toHaveValue("compta-client-relance@exemple.com");
   await expect(message.getByLabel("Texte de la relance")).toHaveValue(new RegExp(numeroEchue));
   await message.getByRole("button", { name: "Relancé par téléphone / courrier" }).click();
+  // Confirmation affichée même si la facture quitte la liste
+  await expect(page.getByRole("status").filter({ hasText: "Relance par téléphone / courrier enregistrée" })).toBeVisible();
   // Page revalidée : la facture quitte « À relancer » (palier fait) et rejoint l'historique
   await expect(page.getByRole("heading", { name: "À relancer (0)" })).toBeVisible();
 

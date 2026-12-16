@@ -1,0 +1,3 @@
+ligne 13: ERROR:  Client UE en autoliquidation / livraison intracommunautaire : son numéro de TVA intracommunautaire est obligatoire
+ligne 17: ERROR:  Client hors régime français : les lignes doivent être à 0 % de TVA (mention légale ajoutée automatiquement)
+ligne 22: ERROR:  Client hors régime français : les lignes doivent être à 0 % de TVA (mention légale ajoutée automatiquement)

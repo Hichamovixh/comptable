@@ -24,6 +24,12 @@ export function aujourdhui(maintenant = new Date()): string {
   return fmtJourParis.format(maintenant);
 }
 
+/** Jour (AAAA-MM-JJ, fuseau de Paris) d'un horodatage renvoyé par la base (timestamptz, ex. relance envoyée le). */
+export function jourParis(horodatage: string): string {
+  const d = new Date(horodatage);
+  return Number.isNaN(d.getTime()) ? horodatage.slice(0, 10) : aujourdhui(d);
+}
+
 export function ajouterJours(d: string, jours: number): string {
   const x = new Date(`${d}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + jours);

@@ -66,7 +66,7 @@ export async function noterRelance(factureId: string, niveau: number, canal: "me
       p_destinataire: destinataire.slice(0, 200),
     });
     if (error) throw new Error(error.message);
-    return { ok: "Relance enregistrée" };
+    return { ok: canal === "manuel" ? "Relance par téléphone / courrier enregistrée" : "Relance par messagerie enregistrée" };
   });
 }
 
