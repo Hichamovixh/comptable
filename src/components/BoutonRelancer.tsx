@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { envoyerRelance, noterRelance, preparerRelance, type PreparationRelance } from "@/app/(app)/relances/actions";
 import type { EtatAction } from "@/lib/types";
+import { useAnnonce } from "./ZoneAnnonces";
 
 export function BoutonRelancer({ factureId, niveau, libelle, description }: { factureId: string; niveau: 1 | 2 | 3; libelle: string; description?: string }) {
   const [prep, setPrep] = useState<PreparationRelance | null>(null);
@@ -11,7 +12,14 @@ export function BoutonRelancer({ factureId, niveau, libelle, description }: { fa
   const [corps, setCorps] = useState("");
   const [message, setMessage] = useState("");
   const [enCours, demarrer] = useTransition();
-  const action = async (e: EtatAction, fd: FormData): Promise<EtatAction> => envoyerRelance(factureId, niveau, e, fd);
+  // Page Relances : la facture quitte la liste une fois le palier traité (composant démonté) ;
+  // la confirmation est alors annoncée dans la zone de la page, qui reste affichée.
+  const annoncer = useAnnonce();
+  const action = async (e: EtatAction, fd: FormData): Promise<EtatAction> => {
+    const r = await envoyerRelance(factureId, niveau, e, fd);
+    if (r.ok && !r.erreur) annoncer?.(r.ok);
+    return r;
+  };
   const [etat, envoyer, envoiEnCours] = useActionState(action, {});
 
   function ouvrir() {
@@ -31,12 +39,13 @@ export function BoutonRelancer({ factureId, niveau, libelle, description }: { fa
   function noter(canal: "messagerie" | "manuel") {
     demarrer(async () => {
       const r = await noterRelance(factureId, niveau, canal, canal === "manuel" ? "téléphone / courrier" : a);
-      setMessage(r.erreur ?? r.ok ?? "");
+      if (r.ok && !r.erreur && annoncer) annoncer(r.ok);
+      else setMessage(r.erreur ?? r.ok ?? "");
       if (!r.erreur && canal === "manuel") setPrep(null);
     });
   }
 
-  if (etat.ok) return <span className="text-sm text-succes" role="status">{etat.ok}</span>;
+  if (etat.ok) return annoncer ? null : <span className="text-sm text-succes" role="status">{etat.ok}</span>;
   if (!prep) {
     return (
       <span className="inline-flex flex-col items-end">

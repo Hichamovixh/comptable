@@ -9,7 +9,7 @@ import { creerModeleDepuisFacture } from "../recurrentes/actions";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
-import { aujourdhui, dateFr, eur } from "@/lib/format";
+import { aujourdhui, dateFr, eur, jourParis } from "@/lib/format";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Paiement } from "@/lib/types";
 import {
@@ -108,7 +108,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
 
       {partage?.envoye_le && (
         <p className="text-sm text-discret">
-          Envoyée le {dateFr(partage.envoye_le.slice(0, 10))}{partage.envoye_a && ` à ${partage.envoye_a}`}
+          Envoyée le {dateFr(jourParis(partage.envoye_le))}{partage.envoye_a && ` à ${partage.envoye_a}`}
           {partage.vu_le ? ` · consultée par le client (${partage.vues} fois)` : " · pas encore consultée"}
         </p>
       )}

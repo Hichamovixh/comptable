@@ -1,0 +1,5 @@
+ligne 13: ERROR:  new row for relation "journal_emails" violates check constraint "journal_emails_pieces_check"
+ligne 18: ERROR:  permission denied for table journal_emails
+ligne 19: ERROR:  permission denied for table journal_emails
+ligne 23: ERROR:  permission denied for table journal_emails
+ligne 24: ERROR:  permission denied for table journal_emails

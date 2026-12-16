@@ -78,6 +78,8 @@ jobs:
       E2E_BASE_URL: http://localhost:3000
       # Obligatoire en production (npm start) : adresse publique du site
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      # Emails journalisés (table journal_emails) au lieu d'être envoyés : accepté car le site est local
+      EMAIL_TRANSPORT: journal
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

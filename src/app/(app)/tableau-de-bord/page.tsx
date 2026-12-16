@@ -40,7 +40,7 @@ export default async function TableauDeBord() {
     entreprise.regime_tva === "franchise"
       ? Promise.resolve({ data: [] })
       : supabase.rpc("synthese_tva", { p_entreprise: entreprise.id, p_debut: t.debut, p_fin: t.fin }),
-    supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id }),
+    supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id, p_date: jour }),
   ]);
   const aRelancer = ((rel ?? []) as unknown[]).length;
   const [ca12, prevision] = await Promise.all([chargerCA(supabase, entreprise.id), chargerPrevision(supabase, entreprise, 90)]);

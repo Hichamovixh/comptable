@@ -5,6 +5,7 @@ import { emailConfigure, envoyerEmail } from "@/lib/email";
 import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
 import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
 import { nomFichierFacture } from "@/lib/facturx/chemin";
+import { aujourdhui } from "@/lib/format";
 import { partiesFacture } from "@/lib/mentions";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -47,11 +48,13 @@ export async function GET(request: NextRequest) {
     console.error("Tâche quotidienne", e);
     return NextResponse.json({ erreur: e instanceof Error ? e.message : "Adresse du site" }, { status: 500 });
   }
+  // Date du jour au fuseau de Paris (comme les dates saisies dans l'application), pas en UTC
+  const jour = aujourdhui();
   const bilan = { factures_generees: 0, factures_envoyees: 0, relances_envoyees: 0, erreurs: [] as string[] };
   let emails = 0;
 
   // 1. Factures récurrentes
-  const { data: generees, error: e1 } = await admin.rpc("_generer_factures_recurrentes", { p_date: new Date().toISOString().slice(0, 10) });
+  const { data: generees, error: e1 } = await admin.rpc("_generer_factures_recurrentes", { p_date: jour });
   if (e1) bilan.erreurs.push(`récurrences : ${e1.message}`);
   const lignes = (generees ?? []) as { facture_id: string; emise: boolean; envoyer: boolean; entreprise_id: string }[];
   bilan.factures_generees = lignes.length;
@@ -93,7 +96,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Relances automatiques
-    const { data: dues, error: e2 } = await admin.rpc("_relances_auto_dues", { p_date: new Date().toISOString().slice(0, 10) });
+    const { data: dues, error: e2 } = await admin.rpc("_relances_auto_dues", { p_date: jour });
     if (e2) bilan.erreurs.push(`relances : ${e2.message}`);
     const entreprises = new Map<string, Entreprise>();
     for (const r of (dues ?? []) as { entreprise_id: string; facture_id: string; niveau: NiveauRelance; numero: string; email: string; reste: number; date_echeance: string }[]) {

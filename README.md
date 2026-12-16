@@ -85,6 +85,9 @@ Tests SQL sur un Postgres local : `psql -f supabase/tests/00_stub_supabase_local
 `/api/cron/quotidien` (planifiée dans `vercel.json`, 5 h 17 UTC) génère les factures récurrentes dues, envoie celles en
 envoi automatique et les relances automatiques. Elle exige `CRON_SECRET` (Vercel l'envoie automatiquement), `SUPABASE_SECRET_KEY`
 et, pour les emails, `RESEND_API_KEY` + `EMAIL_EXPEDITEUR`. Idempotente : une double exécution ne crée aucun doublon.
+Tests : `EMAIL_TRANSPORT=journal` enregistre les emails (destinataire, objet, texte, empreinte SHA-256 des pièces jointes)
+dans la table interne `journal_emails` (clé secrète uniquement) au lieu de les envoyer ; refusé en production si
+`NEXT_PUBLIC_SITE_URL` n'est pas une adresse locale (aucun email n'est alors envoyé, erreur explicite).
 
 ## Feuille de route pour la commercialisation
 

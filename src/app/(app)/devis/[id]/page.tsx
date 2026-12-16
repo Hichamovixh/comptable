@@ -4,7 +4,7 @@ import { FormDevis } from "@/components/FormDevis";
 import { BoutonEnvoyer } from "@/components/BoutonEnvoyer";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { etatPartage } from "../../documents/envoi";
-import { dateFr, eur } from "@/lib/format";
+import { dateFr, eur, jourParis } from "@/lib/format";
 import { contexte } from "@/lib/auth";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import type { Devis } from "@/lib/types";
@@ -70,7 +70,7 @@ export default async function PageDevisDetail(props: PageProps<"/devis/[id]">) {
           )}
           {partage?.envoye_le && (
             <p className="text-discret">
-              Envoyé le {dateFr(partage.envoye_le.slice(0, 10))}{partage.envoye_a && ` à ${partage.envoye_a}`}
+              Envoyé le {dateFr(jourParis(partage.envoye_le))}{partage.envoye_a && ` à ${partage.envoye_a}`}
               {partage.vu_le ? ` · consulté ${partage.vues} fois (1re fois le ${dateFr(partage.vu_le.slice(0, 10))})` : " · pas encore consulté"}
             </p>
           )}

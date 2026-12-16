@@ -1,0 +1,2 @@
+ligne 21: ERROR:  permission denied for function _archive_facture_publique
+ligne 39: ERROR:  permission denied for function _archive_facture_publique

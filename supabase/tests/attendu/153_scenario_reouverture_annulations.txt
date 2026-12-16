@@ -1,0 +1,14 @@
+ligne 26: ERROR:  Annulez d'abord les dotations de l'exercice clos le 31/12/2025
+ligne 28: ERROR:  Aucune dotation enregistrée sur cet exercice
+ligne 32: ERROR:  IS de l'exercice déjà comptabilisé sur le résultat après dotations : supprimez d'abord l'écriture d'IS (Journal)
+ligne 35: ERROR:  IS de l'exercice déjà comptabilisé : supprimez l'écriture d'IS (Journal), enregistrez les dotations, puis recomptabilisez l'IS
+ligne 47: ERROR:  Pièces « AFF-… » et « AMO-… » réservées à l'affectation du résultat et aux amortissements
+ligne 48: ERROR:  Pièces « AFF-… » et « AMO-… » réservées à l'affectation du résultat et aux amortissements
+ligne 49: ERROR:  Dotation aux amortissements : utilisez « Annuler les dotations » (États financiers)
+ligne 55: ERROR:  Réservé aux administrateurs (abonnement actif)
+ligne 57: ERROR:  Accès refusé
+ligne 61: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 66: ERROR:  Écriture d'affectation du résultat : utilisez « Annuler l'affectation » (États financiers)
+ligne 67: ERROR:  Écriture d'affectation du résultat : utilisez « Annuler l'affectation » (États financiers)
+ligne 70: ERROR:  Dividendes déjà versés (écriture du 15/07/2025) : annulez d'abord ce versement
+ligne 87: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
