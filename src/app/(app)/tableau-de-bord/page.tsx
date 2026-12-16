@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { AssistantDemarrage } from "@/components/AssistantDemarrage";
 import { GraphiqueCA } from "@/components/Graphiques";
 import { contexte } from "@/lib/auth";
+import type { CompteursDemarrage } from "@/lib/demarrage";
 import { chargerCA, chargerPrevision } from "@/lib/pilotage";
 import { estimerIS } from "@/lib/calc";
 import { etatFacture, resteDu, type FactureAvecPaiements } from "@/lib/factures";
@@ -31,11 +33,11 @@ export default async function TableauDeBord() {
   const ex = exerciceCourant(entreprise, jour);
   const t = trimestre(Number(jour.slice(0, 4)), Math.floor((Number(jour.slice(5, 7)) - 1) / 3) + 1);
 
-  const [{ data: sEx }, { data: sTout }, { data: fData }, { count: nbClients }, { data: dData }, { data: tva }, { data: rel }] = await Promise.all([
+  const [{ data: sEx }, { data: sTout }, { data: fData }, { data: demarrage }, { data: dData }, { data: tva }, { data: rel }] = await Promise.all([
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: ex.debut, p_fin: ex.fin }),
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: "1900-01-01", p_fin: jour }),
     supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture"),
-    supabase.from("clients").select("id", { count: "exact", head: true }).eq("entreprise_id", entreprise.id),
+    supabase.rpc("etat_demarrage", { p_entreprise: entreprise.id, p_debut_exercice: ex.debut }),
     supabase.from("devis").select("id, numero, total_ht, date_devis, validite_jours, clients(nom)").eq("entreprise_id", entreprise.id).eq("statut", "envoye").is("facture_id", null).order("date_devis"),
     entreprise.regime_tva === "franchise"
       ? Promise.resolve({ data: [] })
@@ -62,11 +64,7 @@ export default async function TableauDeBord() {
   const tvaT = ((tva ?? []) as { sens: string; tva: number }[]).reduce((s, l) => s + (l.sens === "collectee" ? Number(l.tva) : -Number(l.tva)), 0);
   const echeances = prochainesEcheances(entreprise, jour);
 
-  const etapes = [
-    { fait: Boolean(entreprise.iban), label: "Ajouter votre IBAN et vos mentions", href: "/parametres" },
-    { fait: (nbClients ?? 0) > 0, label: "Créer votre premier client", href: "/clients" },
-    { fait: factures.length > 0, label: "Émettre votre première facture", href: "/factures/nouvelle" },
-  ];
+  const etat = ((demarrage ?? []) as (CompteursDemarrage & { masque: boolean })[])[0] ?? null;
 
   return (
     <div className="space-y-5">
@@ -92,22 +90,7 @@ export default async function TableauDeBord() {
         </Link>
       )}
 
-      {peutEcrire && etapes.some((e) => !e.fait) && (
-        <div className="carte">
-          <h2 className="mb-2 font-medium">Pour bien démarrer</h2>
-          <ol className="space-y-1 text-sm">
-            {etapes.map((e) => (
-              <li key={e.label}>
-                <span aria-hidden>{e.fait ? "✓ " : "○ "}</span>
-                {e.fait ? <span className="text-discret line-through">{e.label}<span className="sr-only"> (fait)</span></span> : <Link href={e.href} className="text-accent hover:underline">{e.label}</Link>}
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-xs text-discret">
-            Besoin d'un coup de main ? <Link href="/aide#demarrer" className="text-accent hover:underline">Consultez le guide de démarrage</Link>.
-          </p>
-        </div>
-      )}
+      {peutEcrire && etat && <AssistantDemarrage entreprise={entreprise} compteurs={etat} masque={etat.masque} />}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Chiffre d'affaires HT (exercice)" valeur={eur(ca)} />

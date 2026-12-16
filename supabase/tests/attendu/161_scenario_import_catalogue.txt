@@ -1,0 +1,6 @@
+ligne 30: ERROR:  Ligne 3 : taux de TVA non autorisé (19.6)
+ligne 31: ERROR:  Ligne 4 : prix HT hors limites (-5.00)
+ligne 32: ERROR:  Ligne 5 : prix HT manquant
+ligne 33: ERROR:  Ligne 6 : désignation vide
+ligne 43: ERROR:  Accès refusé : import réservé aux utilisateurs qui peuvent modifier cette entreprise (abonnement actif)
+ligne 47: ERROR:  Accès refusé : import réservé aux utilisateurs qui peuvent modifier cette entreprise (abonnement actif)

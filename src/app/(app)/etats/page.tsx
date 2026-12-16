@@ -100,6 +100,7 @@ export default async function PageEtats(props: PageProps<"/etats">) {
         </div>
         <Link className="btn no-print" href={`/etats?n=${decalage - 1}`}>← Exercice précédent</Link>
         {decalage < 0 && <Link className="btn no-print" href={`/etats?n=${decalage + 1}`}>Exercice suivant →</Link>}
+        {estAdmin && peutEcrire && <Link className="btn no-print" href="/etats/reprise">Reprise N-1</Link>}
         <div className="no-print"><BoutonImprimer /></div>
       </div>
 

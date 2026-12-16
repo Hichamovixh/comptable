@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
@@ -33,7 +34,10 @@ export default async function PageCatalogue() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="titre">Catalogue de prestations</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="titre mr-auto">Catalogue de prestations</h1>
+          {peutEcrire && <Link href="/catalogue/import" className="btn">Importer un fichier CSV</Link>}
+        </div>
         <p className="text-sm text-discret">
           Rempli automatiquement à chaque devis ou facture : tapez les premières lettres d'une ligne pour retrouver prix, unité et TVA.
         </p>

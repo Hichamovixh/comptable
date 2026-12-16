@@ -1,0 +1,10 @@
+ligne 45: ERROR:  Ligne 3 : SIREN invalide (552032535)
+ligne 47: ERROR:  Ligne 7 : nom vide
+ligne 48: ERROR:  Ligne 8 : email invalide (pas-un-email)
+ligne 49: ERROR:  Ligne 9 : n° de TVA invalide (F1)
+ligne 50: ERROR:  Import : aucune ligne à importer
+ligne 51: ERROR:  Import : aucune ligne à importer
+ligne 52: ERROR:  Import : 2 000 lignes maximum par fichier
+ligne 58: ERROR:  Accès refusé : import réservé aux utilisateurs qui peuvent modifier cette entreprise (abonnement actif)
+ligne 66: ERROR:  Accès refusé : import réservé aux utilisateurs qui peuvent modifier cette entreprise (abonnement actif)
+ligne 71: ERROR:  permission denied for function importer_clients
