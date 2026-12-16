@@ -81,6 +81,27 @@ const GUIDES: Guide[] = [
     ],
   },
   {
+    id: "plateforme-agreee",
+    titre: "Facture électronique (plateforme agréée)",
+    resume: "Recevoir vos factures fournisseurs (obligatoire depuis septembre 2026) et transmettre vos factures (septembre 2027 pour les PME).",
+    etapes: [
+      <>Un administrateur active la facture électronique dans <L href="/parametres#facture-electronique">Entreprise</L> et vérifie l&apos;adresse de facturation électronique (en général votre SIREN), puis « Vérifier ma présence dans l&apos;annuaire ».</>,
+      <>Les factures de vos fournisseurs arrivent dans <L href="/factures-recues">Factures reçues</L> : fournisseur, montants, TVA et aperçu du PDF sont lus automatiquement.</>,
+      <><strong>Accepter</strong> crée la dépense pré-remplie (catégorie proposée, PDF joint en justificatif) ; <strong>Refuser</strong> demande un motif, transmis au fournisseur par la plateforme.</>,
+      <>Sur une facture émise à un client professionnel français, le bloc « Facture électronique » permet de la <strong>transmettre</strong> par la plateforme, puis d&apos;en suivre le statut : déposée, reçue, mise à disposition, approuvée ou refusée, encaissée.</>,
+      <>Les statuts sont actualisés chaque jour automatiquement (bouton « Actualiser le statut » pour le faire tout de suite) ; l&apos;encaissement est déclaré dès que la facture est soldée.</>,
+    ],
+    aSavoir: [
+      <>Une facture ne peut être transmise qu&apos;une fois ; en cas de rejet par la plateforme, corrigez si besoin (avoir) et renvoyez-la.</>,
+      <>Les factures à des particuliers ou à des clients étrangers ne passent pas par la facture électronique : leurs données relèvent de l&apos;e-reporting.</>,
+      <>L&apos;expert-comptable invité consulte les factures reçues et les statuts, sans pouvoir les traiter.</>,
+    ],
+    liens: [
+      { href: "/factures-recues", libelle: "Factures reçues" },
+      { href: "/parametres#facture-electronique", libelle: "Activer" },
+    ],
+  },
+  {
     id: "facture-electronique",
     titre: "Facture électronique (Factur-X) et QR code de virement",
     resume: "Chaque facture émise est produite au format Factur-X, le format hybride PDF + données de la facture électronique.",

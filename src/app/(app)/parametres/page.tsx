@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { enregistrerSociete } from "./actions";
+import { SectionFactureElectronique } from "./SectionFactureElectronique";
 
 function Champ(props: { nom: string; label: string; valeur?: string | number; type?: string; requis?: boolean; aide?: string }) {
   return (
@@ -23,7 +24,7 @@ function Champ(props: { nom: string; label: string; valeur?: string | number; ty
 }
 
 export default async function PageParametres() {
-  const { entreprise: s, estAdmin } = await contexte();
+  const { supabase, entreprise: s, estAdmin } = await contexte();
   const annee = new Date().getFullYear();
   const champs = (
     <>
@@ -93,6 +94,7 @@ export default async function PageParametres() {
         // Lecture seule : champs désactivés, pas de bouton Enregistrer
         <fieldset disabled className="carte">{champs}</fieldset>
       )}
+      <SectionFactureElectronique supabase={supabase} entrepriseId={s.id} siren={s.siren} estAdmin={estAdmin} />
     </div>
   );
 }

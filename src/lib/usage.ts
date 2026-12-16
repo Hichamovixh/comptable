@@ -4,10 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Actions plafonnées par entreprise et par jour. Les plafonds sont centralisés en base
  * (table limites_usage, migration 0017 : emails 100, lectures de justificatifs 100,
- * liens de partage 200, imports bancaires 30) et appliqués atomiquement par consommer_usage.
+ * liens de partage 200, imports bancaires 30 ; transmissions à la plateforme agréée 300, migration 0020) et appliqués atomiquement par consommer_usage.
  * Les liens de partage sont décomptés en base à leur création (déclencheur partages_garde).
  */
-export type ActionLimitee = "email" | "lecture_justificatif" | "import_bancaire";
+export type ActionLimitee = "email" | "lecture_justificatif" | "import_bancaire" | "transmission_pa";
 
 /**
  * Consomme le quota AVANT l'action coûteuse. En cas de dépassement, lève une erreur au

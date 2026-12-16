@@ -1,0 +1,18 @@
+ligne 24: ERROR:  Facture électronique non activée : activez-la dans Paramètres
+ligne 27: ERROR:  new row for relation "pa_parametres" violates check constraint "pa_parametres_adresse_electronique_check"
+ligne 29: ERROR:  Seule une facture émise peut être transmise à la plateforme agréée
+ligne 36: ERROR:  new row violates row-level security policy for table "pa_transmissions"
+ligne 40: ERROR:  permission denied for function _pa_maj_statut
+ligne 41: ERROR:  permission denied for function _pa_enregistrer_depot
+ligne 42: ERROR:  permission denied for function _pa_echec_depot
+ligne 43: ERROR:  permission denied for function _pa_noter_evenement
+ligne 44: ERROR:  permission denied for function _pa_entreprise_destinataire
+ligne 48: ERROR:  Accès refusé
+ligne 55: ERROR:  Facture introuvable
+ligne 59: ERROR:  permission denied for function demander_transmission_pa
+ligne 60: ERROR:  permission denied for table pa_transmissions
+ligne 77: ERROR:  Statut de cycle de vie invalide : payee
+ligne 79: ERROR:  Transmission déjà déposée
+ligne 84: ERROR:  Facture FA-2026-0001 déjà transmise à la plateforme agréée (statut : refusee)
+ligne 101: ERROR:  duplicate key value violates unique constraint "pa_transmissions_unique_idx"
+ligne 103: ERROR:  Facture introuvable dans cette entreprise
