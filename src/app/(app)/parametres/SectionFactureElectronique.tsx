@@ -56,7 +56,7 @@ export async function SectionFactureElectronique({
       </p>
       {estAdmin ? (
         <>
-          <FormulaireAction action={enregistrerParametresPA} libelle="Enregistrer">{champs}</FormulaireAction>
+          <FormulaireAction action={enregistrerParametresPA} libelle="Enregistrer les réglages de facture électronique">{champs}</FormulaireAction>
           {config.configure && <FormulaireAction action={verifierAnnuairePA} libelle="Vérifier ma présence dans l'annuaire" variante="normal">{null}</FormulaireAction>}
         </>
       ) : (
