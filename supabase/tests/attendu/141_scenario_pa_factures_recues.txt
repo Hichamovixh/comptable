@@ -1,0 +1,15 @@
+ligne 30: ERROR:  Chemin de fichier invalide
+ligne 40: ERROR:  new row violates row-level security policy for table "factures_recues"
+ligne 42: ERROR:  permission denied for function _pa_enregistrer_facture_recue
+ligne 44: ERROR:  new row violates row-level security policy for table "objects"
+ligne 50: ERROR:  Accès refusé
+ligne 51: ERROR:  Accès refusé
+ligne 56: ERROR:  Facture reçue introuvable
+ligne 60: ERROR:  permission denied for table factures_recues
+ligne 61: ERROR:  permission denied for function accepter_facture_recue
+ligne 67: ERROR:  Catégorie de dépense invalide
+ligne 69: ERROR:  Chemin de justificatif invalide
+ligne 78: ERROR:  Facture F-1 déjà traitée
+ligne 80: ERROR:  Avoir fournisseur : à enregistrer à la main (déduction d'une dépense existante)
+ligne 82: ERROR:  Motif du refus requis
+ligne 92: ERROR:  Facture reçue introuvable ou non traitée

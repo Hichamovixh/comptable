@@ -6,6 +6,7 @@ import { FormFacture } from "@/components/FormFacture";
 import { niveauDu, PALIERS } from "@/lib/relances";
 import { etatPartage } from "../../documents/envoi";
 import { creerModeleDepuisFacture } from "../recurrentes/actions";
+import { FactureElectronique } from "./FactureElectronique";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
@@ -118,6 +119,8 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         <div className="carte"><p className="etiquette">Total TTC</p><p className="text-lg font-semibold">{eur(f.total_ttc)}</p></div>
         <div className="carte"><p className="etiquette">Reste dû</p><p className="text-lg font-semibold">{f.type === "facture" ? eur(reste) : "—"}</p></div>
       </div>
+
+      <FactureElectronique supabase={supabase} entrepriseId={entreprise.id} factureId={f.id} sirenClient={f.client_snapshot?.siren ?? ""} peutEcrire={peutEcrire} />
 
       {f.type === "facture" && (
         <div className="carte space-y-3">

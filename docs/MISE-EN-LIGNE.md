@@ -83,6 +83,8 @@ Tâche quotidienne (factures récurrentes, relances) : déjà planifiée par `ve
 3. Dépenses → déposez une photo de ticket : les champs se remplissent ; vérifiez puis enregistrez.
    Coût indicatif : de l'ordre d'un à deux centimes par justificatif (modèle Claude Opus 5.5, effort faible).
 
+Facture électronique (plateforme agréée partenaire, webhook, variables `PA_…`) : voir [PLATEFORME-AGREE.md](PLATEFORME-AGREE.md).
+
 ## Limites d'usage
 
 Pour contenir les abus et les coûts, chaque entreprise est plafonnée **par jour** (fuseau de Paris) : 100 emails envoyés
