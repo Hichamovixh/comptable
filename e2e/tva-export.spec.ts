@@ -37,9 +37,10 @@ async function client(nom: string, ville: string, pays: string, regime: string, 
   await expect(page.getByRole("link", { name: nom, exact: true })).toBeVisible();
 }
 
-async function factureEmise(nom: string, nature: "services" | "biens", designation: string, prix: string, ttc: RegExp): Promise<string> {
+async function factureEmise(libelle: string, nature: "services" | "biens", designation: string, prix: string, ttc: RegExp): Promise<string> {
   await ouvrir(page, "/factures/nouvelle");
-  await page.getByLabel("Client", { exact: true }).selectOption({ label: nom });
+  // Option « Nom — Ville »
+  await page.getByLabel("Client", { exact: true }).selectOption({ label: libelle });
   await page.getByLabel("Nature de l'opération").selectOption(nature);
   // TVA forcée à 0 % : pas de choix de taux
   await expect(page.getByLabel("Taux de TVA, ligne 1")).toHaveCount(0);
@@ -65,7 +66,7 @@ test("clients allemand (livraison intracommunautaire) et suisse (hors UE)", asyn
 });
 
 test("livraison intracommunautaire : exonérée (262 ter I), Factur-X K avec pays de livraison", async () => {
-  const id = await factureEmise(ALLEMAND, "biens", "Routeur configuré", "450", /Émettre facture \(900,00/);
+  const id = await factureEmise(`${ALLEMAND} — Berlin`, "biens", "Routeur configuré", "450", /Émettre facture \(900,00/);
   await expect(page.getByText(montant("900,00 €")).first()).toBeVisible();
 
   await ouvrir(page, `/imprimer/facture/${id}`);
@@ -82,7 +83,7 @@ test("livraison intracommunautaire : exonérée (262 ter I), Factur-X K avec pay
 });
 
 test("client hors UE : prestation de services (259-1) puis export de biens (262 I), Factur-X G", async () => {
-  const services = await factureEmise(SUISSE, "services", "Développement application", "600", /Émettre facture \(1\s200,00/);
+  const services = await factureEmise(`${SUISSE} — Genève`, "services", "Développement application", "600", /Émettre facture \(1\s200,00/);
   await ouvrir(page, `/imprimer/facture/${services}`);
   await expect(page.getByText(/TVA non applicable, article 259-1 du CGI/)).toBeVisible();
   const xmlServices = await xml(services);
@@ -91,7 +92,7 @@ test("client hors UE : prestation de services (259-1) puis export de biens (262 
   expect(xmlServices).toContain('<ram:TaxTotalAmount currencyID="EUR">0.00</ram:TaxTotalAmount>');
   expect(xmlServices).toContain("<ram:CountryID>CH</ram:CountryID>");
 
-  const biens = await factureEmise(SUISSE, "biens", "Serveur rack", "1000", /Émettre facture \(2\s000,00/);
+  const biens = await factureEmise(`${SUISSE} — Genève`, "biens", "Serveur rack", "1000", /Émettre facture \(2\s000,00/);
   await ouvrir(page, `/imprimer/facture/${biens}`);
   await expect(page.getByText(/Exonération de TVA, article 262 I du CGI \(exportation\)/)).toBeVisible();
   const xmlBiens = await xml(biens);
