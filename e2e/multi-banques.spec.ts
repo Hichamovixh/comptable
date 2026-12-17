@@ -35,7 +35,10 @@ test("second compte bancaire : import OFX, rapprochement, virement interne et FE
     await page.getByRole("checkbox", { name: /Particulier/ }).waitFor();
     await page.getByLabel("Nom", { exact: true }).fill("Client Multi-banques E2E");
     await saisirLigne(page, 1, "Prestation", "1", "250");
-    await page.getByLabel(/Compte de règlement/).selectOption({ label: NOM });
+    const reglement = page.getByLabel(/Compte de règlement/);
+    const optionPro = reglement.locator("option", { hasText: NOM });
+    await expect(optionPro).toHaveText(`${NOM} · ${IBAN_EPARGNE.replace(/(.{4})/g, "$1 ").trim()}`);
+    await reglement.selectOption((await optionPro.getAttribute("value")) ?? "");
     await page.getByRole("button", { name: "Créer le brouillon" }).click();
     await expect(page).toHaveURL(/\/factures\/[0-9a-f-]{36}$/);
     const factureId = idDepuisUrl(page);
