@@ -308,6 +308,22 @@ export function lignesImportables<T>(analyse: LigneAnalysee<T>[]): LigneAnalysee
   return analyse.filter((l) => l.erreurs.length === 0 && l.doublonFichier === undefined);
 }
 
+/**
+ * Vrai si la valeur serait interprétée comme une formule par un tableur (injection de formule) : elle commence
+ * par « = » ou « @ », ou par « + » / « - » suivis d'autre chose qu'un nombre ou un numéro de téléphone.
+ * Même règle que public._formule_tableur() (migration 0023) : la valeur est refusée à l'import.
+ */
+export function formuleTableur(v: string): boolean {
+  const s = v.replace(/^\s+/, "");
+  if (/^[=@]/.test(s)) return true;
+  return /^[+-]/.test(s) && !/^[+-][0-9 .,()/+-]*$/.test(s);
+}
+
+/** Message d'erreur d'une valeur refusée par formuleTableur(). */
+export function erreurFormule(champ: string, v: string): string {
+  return `${champ} « ${v.slice(0, 40)} » refusé : une valeur ne peut pas commencer par =, +, - ou @ (formule de tableur)`;
+}
+
 /** Contrôle de Luhn du SIREN (même règle que l'onboarding). */
 export function sirenValide(siren: string): boolean {
   if (!/^\d{9}$/.test(siren)) return false;

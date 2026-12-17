@@ -5,7 +5,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * Actions plafonnées par entreprise et par jour. Les plafonds sont centralisés en base
  * (table limites_usage, migration 0017 : emails 100, lectures de justificatifs 100,
  * liens de partage 200, imports bancaires 30 ; transmissions à la plateforme agréée 300, migration 0020) et appliqués atomiquement par consommer_usage.
- * Les liens de partage sont décomptés en base à leur création (déclencheur partages_garde).
+ * Les liens de partage sont décomptés en base à leur création (déclencheur partages_garde), les imports CSV et la
+ * reprise de balance dans leurs fonctions SQL (import_csv, 50 par jour, migration 0023).
+ * Pendant l'essai, emails et lectures de justificatifs ont en plus un plafond commun à toutes les entreprises en
+ * essai créées par le même compte (limites_usage.par_jour_essai, 20 par jour, migration 0023).
  */
 export type ActionLimitee = "email" | "lecture_justificatif" | "import_bancaire" | "transmission_pa";
 

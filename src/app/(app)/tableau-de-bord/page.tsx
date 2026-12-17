@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AssistantDemarrage } from "@/components/AssistantDemarrage";
 import { GraphiqueCA } from "@/components/Graphiques";
+import { InvitationsEnAttente } from "@/components/InvitationsEnAttente";
 import { contexte } from "@/lib/auth";
 import type { CompteursDemarrage } from "@/lib/demarrage";
 import { chargerCA, chargerPrevision } from "@/lib/pilotage";
@@ -81,6 +82,8 @@ export default async function TableauDeBord() {
           </>
         )}
       </div>
+
+      <InvitationsEnAttente supabase={supabase} />
 
       {peutEcrire && aRelancer > 0 && (
         <Link href="/relances" className="carte flex items-center gap-3 border-danger text-sm hover:opacity-90">

@@ -57,6 +57,9 @@ export function choisirTransport(env: EnvEmail): TransportEmail {
 
 /** « Nom de l'entreprise <adresse du domaine vérifié> » : l'adresse reste celle de l'expéditeur configuré. */
 export function formaterExpediteur(expediteur: string, nom?: string): string {
-  if (!nom) return expediteur;
-  return `${nom.replace(/[<>"]/g, "").slice(0, 60)} <${expediteur.replace(/^.*<|>.*$/g, "")}>`;
+  // Raison sociale saisie par l'utilisateur : ni chevrons, guillemets, virgules ou points-virgules (séparateurs
+  // d'adresses : « Dupont, x@y.fr » ajouterait un expéditeur), ni caractères de contrôle (en-têtes).
+  const propre = (nom ?? "").replace(/[\u0000-\u001f\u007f<>"\\,;]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!propre) return expediteur;
+  return `${propre} <${expediteur.replace(/^.*<|>.*$/g, "")}>`;
 }

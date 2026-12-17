@@ -11,14 +11,14 @@ const LIBELLES: Record<string, string> = {
 };
 
 type Membre = { user_id: string; role: string; email: string };
-type Invitation = { id: string; email: string; role: string };
+type Invitation = { id: string; email: string; role: string; bloquee_le: string | null };
 
 export default async function PageEquipe() {
   const { supabase, entreprise, estAdmin, userId } = await contexte();
   const [{ data: m }, { data: i }, { data: places }] = await Promise.all([
     supabase.from("membres").select("user_id, role, email").eq("entreprise_id", entreprise.id).order("created_at"),
     estAdmin
-      ? supabase.from("invitations").select("id, email, role").eq("entreprise_id", entreprise.id)
+      ? supabase.from("invitations").select("id, email, role, bloquee_le").eq("entreprise_id", entreprise.id)
       : Promise.resolve({ data: [] }),
     supabase.rpc("places_restantes", { p_entreprise: entreprise.id }),
   ]);
@@ -26,6 +26,7 @@ export default async function PageEquipe() {
   const invitations = (i ?? []) as Invitation[];
   const comptables = membres.filter((x) => x.role === "comptable");
   const comptablesInvites = invitations.filter((x) => x.role === "comptable");
+  const bloquees = invitations.filter((x) => x.bloquee_le);
 
   return (
     <div className="space-y-4">
@@ -53,7 +54,10 @@ export default async function PageEquipe() {
             ))}
             {invitations.map((x) => (
               <tr key={x.id}>
-                <td>{x.email} <span className="pastille">en attente</span></td>
+                <td>
+                  {x.email} <span className="pastille">en attente</span>
+                  {x.bloquee_le && <span className="pastille border-danger text-danger">bloquée par l'offre Solo</span>}
+                </td>
                 <td>{LIBELLES[x.role]}</td>
                 <td className="text-right">
                   <FormulaireAction action={annulerInvitation.bind(null, x.id)} libelle="Annuler" variante="normal" confirmation={`Annuler l'invitation de ${x.email} ?`} descriptionBouton={`Annuler l'invitation de ${x.email}`}>{null}</FormulaireAction>
@@ -95,6 +99,14 @@ export default async function PageEquipe() {
           <li>Son accès ne compte pas dans la limite d'utilisateurs de l'offre Solo et ne lui coûte rien.</li>
         </ul>
       </section>
+      {estAdmin && bloquees.length > 0 && (
+        <p className="carte border-danger text-sm" role="status">
+          {bloquees.map((x) => x.email).join(", ")} a tenté de rejoindre {entreprise.raison_sociale}, mais l'offre Solo est limitée à un seul
+          utilisateur : l'invitation reste en attente. Passez à l'offre Pro depuis{" "}
+          <Link href="/abonnement" className="text-accent underline">Abonnement</Link> (l'accès s'ouvrira à sa prochaine connexion), invitez
+          plutôt cette personne comme expert-comptable (lecture seule, sans limite), ou annulez l'invitation.
+        </p>
+      )}
       {estAdmin && places === 0 && (
         <p className="carte text-sm">
           Offre Solo : un seul utilisateur. Vous pouvez inviter votre expert-comptable (lecture seule) ;

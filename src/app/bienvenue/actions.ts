@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE_ENTREPRISE, session, texte } from "@/lib/auth";
@@ -57,4 +58,19 @@ export async function changerEntreprise(fd: FormData): Promise<void> {
     });
   }
   redirect("/tableau-de-bord");
+}
+
+/**
+ * Nouvel essai d'acceptation des invitations en attente (ex. entreprise passée de l'offre Solo à l'offre Pro
+ * depuis la dernière connexion). Les invitations encore bloquées restent affichées avec leur motif.
+ */
+export async function reessayerInvitations(): Promise<EtatAction> {
+  const { supabase } = await session();
+  const { data, error } = await supabase.rpc("accepter_invitations");
+  if (error) return { erreur: error.message };
+  revalidatePath("/", "layout");
+  const n = Number(data ?? 0);
+  return n > 0
+    ? { ok: `${n} invitation(s) acceptée(s) : l'entreprise apparaît dans le sélecteur d'entreprise.` }
+    : { erreur: "Invitation toujours bloquée : l'entreprise doit d'abord passer à l'offre Pro (ou vous inviter comme expert-comptable)." };
 }

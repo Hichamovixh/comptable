@@ -89,6 +89,9 @@ export async function GET(request: NextRequest) {
 
   // Numérotation continue par journal, une pièce = un numéro
   const compteurs = new Map<string, number>();
+  // Les à-nouveaux calculés occupent AN000001 : les écritures du journal AN de la période (reprise de balance,
+  // saisie manuelle) sont numérotées à la suite, jamais en double.
+  if (lignesAN.length > 0) compteurs.set("AN", 1);
   const numeros = new Map<string, string>();
   const lignes = ecritures.map((e) => {
     const cle = `${e.journal_code}|${e.source_id}|${e.date_ecriture}`;
