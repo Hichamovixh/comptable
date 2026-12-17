@@ -8,6 +8,20 @@
  */
 import { pathToFileURL } from "node:url";
 
+/**
+ * object-src restreint : 'none', ou uniquement des origines https explicites (l'application autorise l'origine
+ * Supabase pour l'aperçu PDF des factures reçues). Refusé : directive absente, *, schémas entiers (https:, data:,
+ * blob:), 'self' ou caractère générique dans un hôte.
+ */
+export function objetRestreint(csp) {
+  const directive = csp.split(";").map((d) => d.trim()).find((d) => /^object-src\s/i.test(d));
+  if (!directive) return false;
+  const sources = directive.split(/\s+/).slice(1);
+  if (sources.length === 0) return false;
+  if (sources.length === 1 && sources[0] === "'none'") return true;
+  return sources.every((s) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(s));
+}
+
 /** Contrôles des en-têtes de sécurité d'une page HTML. Renvoie [{ ok, nom, detail }]. */
 export function controlerEntetes(entetes, https = true) {
   const h = (n) => entetes.get(n) ?? "";
@@ -19,7 +33,7 @@ export function controlerEntetes(entetes, https = true) {
     { ok: h("x-content-type-options").toLowerCase() === "nosniff", nom: "X-Content-Type-Options: nosniff", detail: h("x-content-type-options") || "absent" },
     { ok: /strict-origin|no-referrer|same-origin/i.test(h("referrer-policy")), nom: "Referrer-Policy", detail: h("referrer-policy") || "absent" },
     { ok: /camera=\(\)/.test(h("permissions-policy")), nom: "Permissions-Policy", detail: h("permissions-policy") || "absent" },
-    { ok: /default-src/.test(csp) && /object-src 'none'/.test(csp), nom: "Content-Security-Policy", detail: csp ? `${csp.slice(0, 80)}…` : "absent" },
+    { ok: /default-src/.test(csp) && objetRestreint(csp), nom: "Content-Security-Policy", detail: csp ? `${csp.slice(0, 80)}…` : "absent" },
     {
       ok: /frame-ancestors 'none'|frame-ancestors 'self'/.test(csp) || /deny|sameorigin/i.test(h("x-frame-options")),
       nom: "Protection contre l'intégration dans un cadre (frame-ancestors / X-Frame-Options)",

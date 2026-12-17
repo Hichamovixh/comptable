@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analyserArticles, cleArticle, CHAMPS_CATALOGUE, lireTaux } from "./catalogue";
 import { analyserClients, CHAMPS_CLIENTS } from "./clients";
-import { lignesImportables, lireFichierCsv, proposerCorrespondance } from "./csv";
+import { formuleTableur, lignesImportables, lireFichierCsv, proposerCorrespondance } from "./csv";
 
 const fichier = (s: string) => lireFichierCsv(new TextEncoder().encode(s));
 
@@ -97,4 +97,22 @@ test("catalogue : taux de TVA, prix, franchise, doublons", () => {
   assert.equal(lireTaux("5.5%"), 5.5);
   assert.equal(lireTaux("0,055"), 5.5);
   assert.equal(lireTaux("vingt"), null);
+});
+
+test("formules de tableur refusées à l'import (aperçu et serveur), valeurs légitimes acceptées", () => {
+  for (const v of ["=HYPERLINK(\"http://x\")", "@SUM(1+1)", "+cmd|' /C calc'!A0", "-2+3+cmd|' /C calc'!A0", "  =1+1"]) {
+    assert.equal(formuleTableur(v), true, v);
+  }
+  for (const v of ["ACME", "+33 1 23 45 67 89", "+33 (0)6 12 34 56 78", "-12,50", "Audit = conseil", "12 rue de la Paix - Bât. B", ""]) {
+    assert.equal(formuleTableur(v), false, v);
+  }
+  const f = fichier(["Raison sociale;Téléphone;Ville", "=HYPERLINK(\"http://x\");;Paris", "ACME;+33 1 23 45 67 89;@SUM(1)", "Beta;+33 1 23 45 67 89;Lyon"].join("\n"));
+  const a = analyserClients(f.lignes, proposerCorrespondance(f.entetes, CHAMPS_CLIENTS), []);
+  assert.match(a[0].erreurs[0], /^Nom « =HYPERLINK.*formule de tableur/);
+  assert.match(a[1].erreurs[0], /^Ville « @SUM\(1\) » refusé/);
+  assert.deepEqual(a[2].erreurs, []);
+  const g = fichier(["Désignation;Prix HT", "-2+3+cmd|' /C calc'!A0;10", "Audit;10"].join("\n"));
+  const b = analyserArticles(g.lignes, proposerCorrespondance(g.entetes, CHAMPS_CATALOGUE), [], false);
+  assert.match(b[0].erreurs[0], /^Désignation .*formule de tableur/);
+  assert.deepEqual(b[1].erreurs, []);
 });

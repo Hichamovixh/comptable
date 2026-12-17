@@ -1,5 +1,5 @@
 /** Import CSV des clients : colonnes attendues, contrôles ligne par ligne, dédoublonnage (module pur). */
-import { cleNom, sirenValide, valeur, type ChampImport, type Correspondance, type LigneAnalysee } from "./csv";
+import { cleNom, erreurFormule, formuleTableur, sirenValide, valeur, type ChampImport, type Correspondance, type LigneAnalysee } from "./csv";
 
 export const CHAMPS_CLIENTS: ChampImport[] = [
   {
@@ -107,6 +107,14 @@ export function analyserClients(lignes: string[][], correspondance: Correspondan
       telephone: tronquer(v("telephone"), 50, "Téléphone", avertissements),
       est_professionnel: !estParticulier(v("categorie")),
     };
+    const libelles: [keyof ClientImporte, string][] = [
+      ["nom", "Nom"], ["adresse", "Adresse"], ["code_postal", "Code postal"], ["ville", "Ville"], ["pays", "Pays"],
+      ["email", "Email"], ["telephone", "Téléphone"],
+    ];
+    for (const [cle, libelle] of libelles) {
+      const texte = String(valeurs[cle]);
+      if (formuleTableur(texte)) erreurs.push(erreurFormule(libelle, texte));
+    }
     const resultat: LigneAnalysee<ClientImporte> = { ligne: i + 2, valeurs, erreurs, avertissements };
     if (erreurs.length > 0) return resultat;
 

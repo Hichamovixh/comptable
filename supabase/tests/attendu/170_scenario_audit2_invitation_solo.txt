@@ -1,0 +1,2 @@
+ligne 53: ERROR:  permission denied for function mes_invitations_en_attente
+ligne 75: ERROR:  Offre Solo : un seul utilisateur. Passez à l'offre Pro pour inviter des collaborateurs (l'accès expert-comptable reste illimité).

@@ -41,4 +41,9 @@ test("adresse locale et expéditeur", () => {
   assert.equal(adresseLocale(undefined), false);
   assert.equal(formaterExpediteur("Factures <f@mail.exemple.fr>", "HD <Conseil>"), "HD Conseil <f@mail.exemple.fr>");
   assert.equal(formaterExpediteur("f@mail.exemple.fr"), "f@mail.exemple.fr");
+  assert.equal(
+    formaterExpediteur("Factures <f@mail.exemple.fr>", "Dupont, Martin; x@pirate.fr\r\nBcc: y@z.fr"),
+    "Dupont Martin x@pirate.fr Bcc: y@z.fr <f@mail.exemple.fr>",
+  );
+  assert.equal(formaterExpediteur("Factures <f@mail.exemple.fr>", " ,; "), "Factures <f@mail.exemple.fr>");
 });

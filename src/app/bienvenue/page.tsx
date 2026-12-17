@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InvitationsEnAttente } from "@/components/InvitationsEnAttente";
 import { session } from "@/lib/auth";
 import { FormEntreprise } from "./FormEntreprise";
 
@@ -12,6 +13,9 @@ export default async function PageBienvenue() {
       <p className="mb-4 text-sm text-discret">
         Saisissez votre SIREN : on récupère raison sociale, adresse, code APE et numéro de TVA depuis l'annuaire officiel.
       </p>
+      <div className="mb-4">
+        <InvitationsEnAttente supabase={supabase} />
+      </div>
       <FormEntreprise />
       {Boolean(count) && <p className="mt-3 text-sm"><Link href="/tableau-de-bord" className="text-accent hover:underline">← Retour</Link></p>}
     </main>

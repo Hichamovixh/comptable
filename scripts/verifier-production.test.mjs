@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlerEntetes, controlerRobots, controlerSante } from "./verifier-production.mjs";
+import { controlerEntetes, controlerRobots, controlerSante, objetRestreint } from "./verifier-production.mjs";
 
 test("en-têtes de sécurité : complets puis manquants", () => {
   const bons = new Headers({
@@ -23,4 +23,21 @@ test("rapport de santé et robots.txt", () => {
   assert.equal(controlerSante(500, null)[0].ok, false);
   assert.ok(controlerRobots(200, "User-Agent: *\nDisallow: /api/\nSitemap: https://app.fr/sitemap.xml").every((r) => r.ok));
   assert.equal(controlerRobots(200, "User-Agent: *\nAllow: /").filter((r) => !r.ok).length, 2);
+});
+
+test("object-src : 'none' ou origines https explicites (CSP réelle de next.config.ts), jamais de source large", () => {
+  assert.equal(objetRestreint("default-src 'self'; object-src 'none'"), true);
+  // CSP produite par next.config.ts en production (origine Supabase pour l'aperçu PDF des factures reçues)
+  assert.equal(objetRestreint("default-src 'self'; object-src https://abcd.supabase.co; base-uri 'self'"), true);
+  const prod = new Headers({
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=()",
+    "content-security-policy": "default-src 'self'; object-src https://abcd.supabase.co; frame-ancestors 'none'",
+  });
+  assert.ok(controlerEntetes(prod).every((r) => r.ok));
+  for (const mauvais of ["default-src 'self'", "object-src *", "object-src https:", "object-src data:", "object-src 'self'", "object-src https://*.supabase.co", "object-src http://x.fr"]) {
+    assert.equal(objetRestreint(mauvais), false, mauvais);
+  }
 });

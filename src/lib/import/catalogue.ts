@@ -1,5 +1,5 @@
 /** Import CSV du catalogue de prestations : colonnes attendues, contrôles, dédoublonnage (module pur). */
-import { lireNombre, valeur, type ChampImport, type Correspondance, type LigneAnalysee } from "./csv";
+import { erreurFormule, formuleTableur, lireNombre, valeur, type ChampImport, type Correspondance, type LigneAnalysee } from "./csv";
 
 export const TAUX_AUTORISES = [0, 2.1, 5.5, 10, 20] as const;
 export const PRIX_MAX = 10_000_000;
@@ -92,6 +92,9 @@ export function analyserArticles(
       unite = unite.slice(0, 20);
       avertissements.push("Unité tronquée à 20 caractères");
     }
+
+    if (formuleTableur(designation)) erreurs.push(erreurFormule("Désignation", designation));
+    if (formuleTableur(unite)) erreurs.push(erreurFormule("Unité", unite));
 
     const resultat: LigneAnalysee<ArticleImporte> = {
       ligne: i + 2,

@@ -1,0 +1,6 @@
+ligne 27: ERROR:  Période d'essai : 3 par jour au maximum (emails envoyés), toutes vos entreprises en essai confondues. Souscrivez un abonnement pour la limite normale (5 par jour et par entreprise).
+ligne 28: ERROR:  Période d'essai : 3 par jour au maximum (emails envoyés), toutes vos entreprises en essai confondues. Souscrivez un abonnement pour la limite normale (5 par jour et par entreprise).
+ligne 33: ERROR:  Période d'essai : 3 par jour au maximum (emails envoyés), toutes vos entreprises en essai confondues. Souscrivez un abonnement pour la limite normale (5 par jour et par entreprise).
+ligne 52: ERROR:  Période d'essai : 3 par jour au maximum (emails envoyés), toutes vos entreprises en essai confondues. Souscrivez un abonnement pour la limite normale (5 par jour et par entreprise).
+ligne 71: ERROR:  Ligne 1 : nom vide
+ligne 74: ERROR:  Limite quotidienne atteinte : 2 par jour au maximum (imports de fichiers (clients, catalogue, balance)). Réessayez demain ou contactez le support.
