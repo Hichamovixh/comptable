@@ -1,0 +1,7 @@
+ligne 22: ERROR:  new row for relation "ereporting_achats_etrangers" violates check constraint "ereporting_achats_etrangers_pays_check"
+ligne 23: ERROR:  new row for relation "ereporting_achats_etrangers" violates check constraint "ereporting_achats_etrangers_pays_check"
+ligne 24: ERROR:  new row for relation "ereporting_achats_etrangers" violates check constraint "ereporting_achats_etrangers_origine_check"
+ligne 26: ERROR:  Dépense introuvable dans cette entreprise
+ligne 28: ERROR:  Changement d'entreprise interdit
+ligne 39: ERROR:  new row violates row-level security policy for table "ereporting_achats_etrangers"
+ligne 46: ERROR:  permission denied for table ereporting_achats_etrangers

@@ -9,6 +9,7 @@ import { aujourdhui } from "@/lib/format";
 import { partiesFacture } from "@/lib/mentions";
 import { configurationPA } from "@/lib/pa";
 import { synchroniserPA, type BilanSynchronisation } from "@/lib/pa/transmission";
+import { synchroniserEReporting, type BilanEReporting } from "@/lib/ereporting/service";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { consommerUsageServeur } from "@/lib/usage";
@@ -34,7 +35,8 @@ type Ligne = FactureArchivable & { clients: Client; entreprises: Entreprise };
  * Tâche quotidienne (Vercel Cron, voir vercel.json) :
  * 1. génère les factures récurrentes dues, envoie celles marquées « envoi automatique » ;
  * 2. envoie les relances automatiques dues ;
- * 3. facture électronique : synchronise les statuts en attente auprès de la plateforme agréée.
+ * 3. facture électronique : synchronise les statuts en attente auprès de la plateforme agréée ;
+ * 4. e-reporting : prépare et transmet les périodes échues, actualise les statuts.
  * Idempotente : une double exécution ne crée ni facture ni relance en double.
  */
 export async function GET(request: NextRequest) {
@@ -56,6 +58,7 @@ export async function GET(request: NextRequest) {
   const bilan = {
     factures_generees: 0, factures_envoyees: 0, relances_envoyees: 0, erreurs: [] as string[],
     plateforme_agreee: null as Omit<BilanSynchronisation, "erreurs"> | null,
+    ereporting: null as Omit<BilanEReporting, "erreurs"> | null,
   };
   let emails = 0;
 
@@ -152,6 +155,14 @@ export async function GET(request: NextRequest) {
       bilan.erreurs.push(...erreurs.map((e) => `plateforme agréée : ${e}`));
     } catch (e) {
       bilan.erreurs.push(`plateforme agréée : ${e instanceof Error ? e.message : e}`);
+    }
+    // 4. E-reporting (périodes échues, statuts)
+    try {
+      const { erreurs, ...resultat } = await synchroniserEReporting(admin, pa.fournisseur, jour);
+      bilan.ereporting = resultat;
+      bilan.erreurs.push(...erreurs.map((e) => `e-reporting : ${e}`));
+    } catch (e) {
+      bilan.erreurs.push(`e-reporting : ${e instanceof Error ? e.message : e}`);
     }
   }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FournisseurHttp, traduireStatutHttp } from "./http";
-import { correspondanceStatuts, interpreterWebhookPartenaire } from "./partenaire";
+import { correspondanceStatuts, correspondanceStatutsEReporting, interpreterWebhookPartenaire } from "./partenaire";
 import { ErreurPA } from "./types";
 
 type Appel = { url: string; init: RequestInit };
@@ -83,4 +83,42 @@ test("mapping partenaire : statuts et webhooks", () => {
   const ev = interpreterWebhookPartenaire(JSON.stringify({ id: "e1", type: "invoice.received", data: { invoiceId: "R1", recipient: "552032534", file: { base64: Buffer.from("<x/>").toString("base64"), type: "application/xml", name: "f.xml" } } }), new Date());
   assert.equal(ev.type, "facture_recue");
   if (ev.type === "facture_recue") assert.equal(ev.fichier?.contenu.toString(), "<x/>");
+});
+
+test("e-reporting : dépôt JSON idempotent, statut et webhook traduits", async () => {
+  const { c, appels } = client([
+    json({ id: "ER-7", status: "RECEIVED", createdAt: "2026-12-15T09:59:00Z" }),
+    json({ status: "ACCEPTED", date: "2026-12-15T10:05:00Z", history: [{ status: "RECEIVED", date: "2026-12-15T09:59:00Z" }, { status: "ACCEPTED", date: "2026-12-15T10:05:00Z" }, { status: "INCONNU" }] }),
+  ]);
+  const r = await c.deposerEReporting({
+    idempotence: "11111111-1111-1111-1111-111111111111", flux: "paiements", periode: { debut: "2026-11-01", fin: "2026-11-30" }, version: 2,
+    remplace: "ER-6", declarant: { siren: "552032534", nom: "HD Conseil" }, donnees: { format: "compta-ereporting/1", totaux: { montant_ht: 10 } },
+  });
+  assert.deepEqual(r, { identifiant: "ER-7", statut: "deposee", le: "2026-12-15T09:59:00.000Z" });
+  assert.equal(appels[0].url, "https://api.exemple.test/v1/e-reporting");
+  assert.equal(appels[0].init.method, "POST");
+  const corps = JSON.parse(String(appels[0].init.body)) as Record<string, unknown>;
+  assert.equal(corps.type, "PAYMENTS");
+  assert.equal(corps.replaces, "ER-6");
+  assert.deepEqual(corps.period, { start: "2026-11-01", end: "2026-11-30" });
+  assert.equal((appels[0].init.headers as Record<string, string>)["Idempotency-Key"], "ereporting-11111111-1111-1111-1111-111111111111");
+  const e = await c.consulterEReporting("ER-7");
+  assert.equal(appels[1].url, "https://api.exemple.test/v1/e-reporting/ER-7");
+  assert.equal(e.statut, "acceptee");
+  assert.deepEqual(e.historique.map((h) => h.statut), ["deposee", "acceptee"], "statut inconnu ignoré");
+  await assert.rejects(c.consulterEReporting("../x"), /invalide/);
+  assert.equal(correspondanceStatutsEReporting("rejetee"), "rejetee");
+  assert.equal(correspondanceStatutsEReporting("VALIDATED"), "acceptee");
+  assert.equal(correspondanceStatutsEReporting(205), null);
+  const ev = interpreterWebhookPartenaire(JSON.stringify({ id: "evt-9", type: "ereporting.status", data: { reportId: "ER-7", status: "REJECTED", message: "Incohérence" } }), new Date("2026-12-15T10:00:00Z"));
+  assert.deepEqual(ev, { type: "statut_ereporting", id: "evt-9", identifiant: "ER-7", statut: "rejetee", le: "2026-12-15T10:00:00.000Z", message: "Incohérence" });
+  assert.throws(() => interpreterWebhookPartenaire(JSON.stringify({ id: "evt-10", type: "ereporting.status", data: { reportId: "ER-7", status: "??" } }), new Date()), /incomplet/);
+});
+
+test("e-reporting : réponse de dépôt sans identifiant, erreur définitive", async () => {
+  const a = client([json({ status: "RECEIVED" })]);
+  const depot = { idempotence: "x", flux: "transactions" as const, periode: { debut: "2026-11-01", fin: "2026-11-30" }, version: 1, declarant: { siren: "552032534", nom: "HD" }, donnees: {} };
+  await assert.rejects(a.c.deposerEReporting(depot), /sans identifiant/);
+  const b = client([json({ message: "Période déjà déclarée" }, 409)]);
+  await assert.rejects(b.c.deposerEReporting(depot), (e: unknown) => e instanceof ErreurPA && e.definitive && /déjà déclarée/.test(e.message));
 });

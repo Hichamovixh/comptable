@@ -107,8 +107,46 @@ export type TypeFichierRecu = "application/pdf" | "application/xml";
 
 export type FichierRecu = { contenu: Buffer; type: TypeFichierRecu; nom: string };
 
+// ---------------------------------------------------------------------
+// E-reporting (données de transaction et de paiement transmises à l'administration par la PA)
+// ---------------------------------------------------------------------
+export const STATUTS_EREPORTING = ["deposee", "acceptee", "rejetee"] as const;
+export type StatutEReporting = (typeof STATUTS_EREPORTING)[number];
+
+export const LIBELLES_STATUT_EREPORTING: Record<StatutEReporting | "a_transmettre", string> = {
+  a_transmettre: "À transmettre",
+  deposee: "Déposée",
+  acceptee: "Acceptée",
+  rejetee: "Rejetée",
+};
+
+export function estStatutEReporting(v: unknown): v is StatutEReporting {
+  return typeof v === "string" && (STATUTS_EREPORTING as readonly string[]).includes(v);
+}
+
+export type DepotEReporting = {
+  /** Clé d'idempotence (identifiant de la déclaration) : un dépôt rejoué ne crée pas de doublon. */
+  idempotence: string;
+  flux: "transactions" | "paiements";
+  periode: { debut: string; fin: string };
+  /** 1 pour la déclaration initiale ; au-delà, rectification ou renvoi après rejet. */
+  version: number;
+  /** Identifiant attribué par la PA à la version remplacée (rectification), s'il existe. */
+  remplace?: string;
+  declarant: { siren: string; nom: string };
+  /** Données au format interne « compta-ereporting/1 » (src/lib/ereporting/calcul.ts). */
+  donnees: Record<string, unknown>;
+};
+
+export type EvenementEReporting = { statut: StatutEReporting; le: string; message?: string };
+
+export type ResultatDepotEReporting = { identifiant: string; statut: StatutEReporting; le: string };
+
+export type EtatEReporting = { statut: StatutEReporting; le: string; message?: string; historique: EvenementEReporting[] };
+
 export type EvenementWebhook =
   | { type: "statut"; id: string; identifiant: string; statut: StatutPA; le: string; message?: string }
+  | { type: "statut_ereporting"; id: string; identifiant: string; statut: StatutEReporting; le: string; message?: string }
   | { type: "facture_recue"; id: string; identifiant: string; destinataire: string; fichier: FichierRecu | null }
   | { type: "ignore"; id: string; raison: string };
 
@@ -171,4 +209,8 @@ export interface FournisseurPA {
   repondreFactureRecue(identifiant: string, reponse: ReponseFactureRecue, motif?: string): Promise<void>;
   /** Déclare l'encaissement d'une facture émise (statut « encaissée », obligatoire pour les services). */
   declarerEncaissement(identifiant: string, encaissement: { date: string; montant: number }): Promise<EvenementStatut>;
+  /** Dépose une déclaration d'e-reporting (transactions ou paiements d'une période). */
+  deposerEReporting(depot: DepotEReporting): Promise<ResultatDepotEReporting>;
+  /** Statut courant et historique d'une déclaration d'e-reporting. */
+  consulterEReporting(identifiant: string): Promise<EtatEReporting>;
 }

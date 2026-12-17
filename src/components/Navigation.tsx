@@ -25,6 +25,7 @@ export const GROUPES: Groupe[] = [
     liens: [
       { href: "/depenses", label: "Dépenses", icone: "↘" },
       { href: "/factures-recues", label: "Factures reçues", icone: "↙" },
+      { href: "/e-reporting", label: "E-reporting", icone: "⇪" },
       { href: "/banque", label: "Banque", icone: "⇄" },
       { href: "/trajets", label: "Trajets (IK)", icone: "⛟" },
       { href: "/tva", label: "TVA", icone: "%" },

@@ -2,7 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TAILLE_MAX_FICHIER_RECU } from "./evenement-generique";
 import { extraireXmlFacturX } from "./extraction-pdf";
-import { donneesFactureRecue, ErreurLectureCII, lireFactureCII } from "./lecture-cii";
+import { donneesFactureRecue, ErreurLectureCII } from "./lecture-cii";
+import { lireFactureXml } from "./lecture-facture";
 import { ErreurPA, type FichierRecu, type FournisseurPA } from "./types";
 
 export type EntreeReception = { identifiant: string; destinataire: string; fichier: FichierRecu | null };
@@ -17,7 +18,7 @@ export class ErreurReception extends Error {
 
 /**
  * Enregistre une facture reçue (webhook ou démonstration) : entreprise destinataire retrouvée par son
- * adresse électronique, fichier téléchargé si besoin, XML CII lu (extrait du PDF Factur-X ou XML seul),
+ * adresse électronique, fichier téléchargé si besoin, XML lu (CII extrait du PDF Factur-X, ou XML seul CII ou UBL 2.1),
  * fichier déposé dans le bucket privé « factures_recues », ligne créée par _pa_enregistrer_facture_recue.
  * Idempotente : une facture déjà enregistrée n'est ni redéposée ni dupliquée.
  */
@@ -52,7 +53,7 @@ export async function enregistrerFactureRecue(
   let donnees: Record<string, unknown>;
   try {
     const xml = fichier.type === "application/pdf" ? extraireXmlFacturX(fichier.contenu) : fichier.contenu.toString("utf8");
-    const facture = lireFactureCII(xml);
+    const facture = lireFactureXml(xml);
     donnees = donneesFactureRecue(facture);
   } catch (e) {
     if (e instanceof ErreurLectureCII) throw new ErreurReception(`Facture illisible : ${e.message}`);

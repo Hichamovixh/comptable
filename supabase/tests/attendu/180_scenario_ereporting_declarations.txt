@@ -1,0 +1,22 @@
+ligne 20: ERROR:  Facture électronique non activée : activez-la dans Paramètres
+ligne 23: ERROR:  Flux d'e-reporting invalide
+ligne 24: ERROR:  Période invalide
+ligne 25: ERROR:  Période en cours : l'e-reporting se transmet une fois la période terminée
+ligne 29: ERROR:  Accès refusé
+ligne 31: ERROR:  Entreprise introuvable
+ligne 35: ERROR:  new row for relation "ereporting_parametres" violates check constraint "ereporting_parametres_frequence_paiements_check"
+ligne 42: ERROR:  new row violates row-level security policy for table "ereporting_parametres"
+ligne 46: ERROR:  new row violates row-level security policy for table "ereporting_declarations"
+ligne 47: ERROR:  permission denied for function _ereporting_preparer
+ligne 50: ERROR:  permission denied for function demander_ereporting
+ligne 56: ERROR:  Période en cours : préparation impossible
+ligne 57: ERROR:  Empreinte invalide
+ligne 58: ERROR:  Entreprise introuvable
+ligne 66: ERROR:  Période incohérente avec la déclaration existante (fréquence modifiée ?)
+ligne 71: ERROR:  Déclaration non déposée : statut refusé
+ligne 75: ERROR:  Déclaration déjà déposée
+ligne 77: ERROR:  Déclaration déjà déposée
+ligne 79: ERROR:  Statut d'e-reporting invalide : approuvee
+ligne 95: ERROR:  duplicate key value violates unique constraint "ereporting_declarations_attente_idx"
+ligne 98: ERROR:  Déclaration remplacée introuvable dans cette entreprise
+ligne 112: ERROR:  permission denied for table ereporting_declarations

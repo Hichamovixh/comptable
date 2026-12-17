@@ -8,8 +8,10 @@ import * as P from "./partenaire";
 import { verifierSignature } from "./signature";
 import {
   ErreurPA,
+  type DepotEReporting,
   type DepotFacture,
   type Destinataire,
+  type EtatEReporting,
   type EtatTransmission,
   type EvenementStatut,
   type EvenementWebhook,
@@ -17,6 +19,7 @@ import {
   type FournisseurPA,
   type ReponseFactureRecue,
   type ResultatDepot,
+  type ResultatDepotEReporting,
 } from "./types";
 
 export const DELAI_PAR_DEFAUT_MS = 15_000;
@@ -212,5 +215,13 @@ export class FournisseurHttp implements FournisseurPA {
 
   async declarerEncaissement(identifiant: string, encaissement: { date: string; montant: number }): Promise<EvenementStatut> {
     return P.lireReponseEncaissement(FournisseurHttp.json(await this.appeler(P.requeteEncaissement(identifiant, encaissement))), this.horloge());
+  }
+
+  async deposerEReporting(depot: DepotEReporting): Promise<ResultatDepotEReporting> {
+    return P.lireReponseDepotEReporting(FournisseurHttp.json(await this.appeler(P.requeteDepotEReporting(depot))), this.horloge());
+  }
+
+  async consulterEReporting(identifiant: string): Promise<EtatEReporting> {
+    return P.lireReponseStatutEReporting(FournisseurHttp.json(await this.appeler(P.requeteStatutEReporting(identifiant))), this.horloge());
   }
 }

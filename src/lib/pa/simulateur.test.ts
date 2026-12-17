@@ -95,3 +95,37 @@ test("factures reçues de démonstration : événements puis fichier télécharg
   await assert.rejects(sim.repondreFactureRecue(ev.identifiant, "refusee", " "), /Motif/);
   assert.throws(() => sim.evenementsDemonstration("", "2026-12-15"), /SIREN/);
 });
+
+test("e-reporting simulé : dépôt puis acceptation, rejet en ,66 €, refus de dépôt", async () => {
+  const h = horloge();
+  const sim = new SimulateurPA({ horloge: h.lire });
+  const base = {
+    idempotence: "22222222-2222-2222-2222-222222222222", flux: "transactions" as const, periode: { debut: "2026-11-01", fin: "2026-11-30" }, version: 1,
+    declarant: { siren: "552032534", nom: "HD Conseil" }, donnees: { format: "compta-ereporting/1", totaux: { montant_ht: 1200 } } as Record<string, unknown>,
+  };
+  const r = await sim.deposerEReporting(base);
+  assert.equal(r.statut, "deposee");
+  assert.match(r.identifiant, /^SIMER-[0-9a-z]+-A-[0-9a-f]{8}$/);
+  assert.equal((await sim.consulterEReporting(r.identifiant)).statut, "deposee");
+  h.avancer(121);
+  const e = await sim.consulterEReporting(r.identifiant);
+  assert.equal(e.statut, "acceptee");
+  assert.deepEqual(e.historique.map((x) => x.statut), ["deposee", "acceptee"]);
+  const x = await sim.deposerEReporting({ ...base, version: 2, donnees: { format: "compta-ereporting/1", totaux: { montant_ht: 100.66 } } });
+  h.avancer(121);
+  const ex = await sim.consulterEReporting(x.identifiant);
+  assert.equal(ex.statut, "rejetee");
+  assert.ok(ex.message);
+  await assert.rejects(sim.deposerEReporting({ ...base, periode: { debut: "2026-12-01", fin: "2026-12-31" } }), /non terminée/);
+  await assert.rejects(sim.deposerEReporting({ ...base, donnees: {} }), /Format/);
+  await assert.rejects(sim.deposerEReporting({ ...base, declarant: { siren: "12", nom: "X" } }), /SIREN/);
+  await assert.rejects(sim.consulterEReporting("SIM-xyz"), (err: unknown) => err instanceof ErreurPA && err.nature === "introuvable");
+});
+
+test("webhook générique : statut d'e-reporting", () => {
+  const sim = new SimulateurPA({ horloge: () => T0 });
+  assert.deepEqual(sim.interpreterWebhook(JSON.stringify({ id: "e1", type: "statut_ereporting", identifiant: "SIMER-1", statut: "acceptee", le: "2026-12-15T09:00:00Z" })), {
+    type: "statut_ereporting", id: "e1", identifiant: "SIMER-1", statut: "acceptee", le: "2026-12-15T09:00:00.000Z",
+  });
+  assert.throws(() => sim.interpreterWebhook(JSON.stringify({ id: "e2", type: "statut_ereporting", identifiant: "SIMER-1", statut: "approuvee" })), /incomplet/);
+});

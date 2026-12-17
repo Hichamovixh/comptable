@@ -7,7 +7,7 @@
 export const TAILLE_MAX_XML = 5 * 1024 * 1024;
 const PROFONDEUR_MAX = 64;
 const NOEUDS_MAX = 200_000;
-const LIGNES_MAX = 500;
+export const LIGNES_MAX = 500;
 
 export type NoeudXml = { nom: string; attributs: Record<string, string>; enfants: NoeudXml[]; texte: string };
 
@@ -130,31 +130,31 @@ export function parserXml(source: string): NoeudXml {
 // ---------------------------------------------------------------------
 // Navigation
 // ---------------------------------------------------------------------
-function enfant(n: NoeudXml | undefined, nom: string): NoeudXml | undefined {
+export function enfant(n: NoeudXml | undefined, nom: string): NoeudXml | undefined {
   return n?.enfants.find((e) => e.nom === nom);
 }
 
-function tous(n: NoeudXml | undefined, nom: string): NoeudXml[] {
+export function tous(n: NoeudXml | undefined, nom: string): NoeudXml[] {
   return n ? n.enfants.filter((e) => e.nom === nom) : [];
 }
 
-function chemin(n: NoeudXml | undefined, ...noms: string[]): NoeudXml | undefined {
+export function chemin(n: NoeudXml | undefined, ...noms: string[]): NoeudXml | undefined {
   let c = n;
   for (const nom of noms) c = enfant(c, nom);
   return c;
 }
 
-function texte(n: NoeudXml | undefined, max = 500): string {
+export function texte(n: NoeudXml | undefined, max = 500): string {
   return (n?.texte ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-function montant(n: NoeudXml | undefined): number | null {
+export function montant(n: NoeudXml | undefined): number | null {
   const t = texte(n, 40);
   if (!/^[+-]?\d{1,13}(\.\d{1,6})?$/.test(t)) return null;
   return Math.round(Number(t) * 100) / 100;
 }
 
-function nombre(n: NoeudXml | undefined): number | null {
+export function nombre(n: NoeudXml | undefined): number | null {
   const t = texte(n, 40);
   return /^[+-]?\d{1,13}(\.\d{1,6})?$/.test(t) ? Number(t) : null;
 }
@@ -189,8 +189,68 @@ export type FactureCII = {
   netAPayer: number | null;
   ventilation: { categorie: string; taux: number; base: number; tva: number }[];
   lignes: { designation: string; quantite: number | null; prixUnitaire: number | null; totalHt: number | null; taux: number | null }[];
+  /** Taux de conversion vers l'euro (1 unité de la devise = tauxChange €), si la facture le fournit ; null en euros. */
+  tauxChange: number | null;
+  /** Numéro de la facture d'origine (BT-25), surtout pour un avoir ; null s'il est absent. */
+  factureOrigine: string | null;
   alertes: string[];
 };
+
+export type ChangeExplicite = { source: string; cible: string; taux: number };
+
+/**
+ * Taux de conversion vers l'euro (1 unité de `devise` = résultat en €), dans l'ordre :
+ *  1. un taux explicite de la facture (devise → EUR, ou EUR → devise inversé) ;
+ *  2. le rapport entre le total de TVA exprimé en euros (BT-111, devise de TVA) et le total de TVA
+ *     dans la devise de la facture (BT-110), quand les deux sont présents et non nuls.
+ * Null si la facture est en euros ou si aucun taux plausible n'est disponible (saisie à l'acceptation).
+ */
+export function tauxVersEuro(devise: string, explicites: ChangeExplicite[], tvaEur: number | null, tvaDevise: number | null): number | null {
+  if (devise === "EUR") return null;
+  const plausible = (t: number) => Number.isFinite(t) && t > 0 && t < 100_000;
+  for (const c of explicites) {
+    if (!(c.taux > 0)) continue;
+    if (c.source === devise && c.cible === "EUR") {
+      const t = Math.round(c.taux * 1e8) / 1e8;
+      if (plausible(t)) return t;
+    }
+    if (c.source === "EUR" && c.cible === devise) {
+      const t = Math.round((1 / c.taux) * 1e8) / 1e8;
+      if (plausible(t)) return t;
+    }
+  }
+  if (tvaEur !== null && tvaDevise !== null && tvaEur > 0 && tvaDevise > 0) {
+    const t = Math.round((tvaEur / tvaDevise) * 1e6) / 1e6;
+    if (plausible(t)) return t;
+  }
+  return null;
+}
+
+/** Alertes communes aux formats CII et UBL (cohérence des totaux, données manquantes, devise). */
+export function alertesCommunes(f: Omit<FactureCII, "alertes">, nbLignes: number): string[] {
+  const alertes: string[] = [];
+  if (nbLignes > LIGNES_MAX) alertes.push(`Facture de ${nbLignes} lignes : seules les ${LIGNES_MAX} premières sont affichées`);
+  if (f.totalHt === null || f.totalTtc === null) alertes.push("Montants totaux absents ou illisibles");
+  if (f.totalHt !== null && f.totalTva !== null && f.totalTtc !== null && Math.abs(f.totalHt + f.totalTva - f.totalTtc) > 0.01) {
+    alertes.push(`Totaux incohérents : HT ${f.totalHt.toFixed(2)} + TVA ${f.totalTva.toFixed(2)} ≠ TTC ${f.totalTtc.toFixed(2)}`);
+  }
+  if (f.ventilation.length && f.totalTva !== null) {
+    const somme = Math.round(f.ventilation.reduce((s, v) => s + v.tva, 0) * 100) / 100;
+    if (Math.abs(somme - f.totalTva) > 0.01) alertes.push("Ventilation de la TVA incohérente avec le total de TVA");
+  }
+  if (!f.dateEmission) alertes.push("Date d'émission absente ou illisible");
+  // Fournisseur étranger identifié par son numéro de TVA : pas de SIREN attendu
+  if (!f.fournisseur.siren && (!f.fournisseur.tva || f.fournisseur.tva.startsWith("FR"))) alertes.push("SIREN du fournisseur absent");
+  if (f.devise !== "EUR") {
+    alertes.push(
+      f.tauxChange !== null
+        ? `Facture en ${f.devise} : convertie en euros au taux fourni (1 ${f.devise} = ${f.tauxChange} €)`
+        : `Facture en ${f.devise} sans taux de change : taux à indiquer à l'acceptation`,
+    );
+  }
+  if (f.typeDocument === "381" && !f.factureOrigine) alertes.push("Avoir sans référence à la facture d'origine");
+  return alertes;
+}
 
 function partie(n: NoeudXml | undefined): PartieCII {
   const legal = chemin(n, "SpecifiedLegalOrganization", "ID");
@@ -215,8 +275,13 @@ function partie(n: NoeudXml | undefined): PartieCII {
 export function lireFactureCII(xml: string): FactureCII {
   const racine = parserXml(xml);
   if (racine.nom === "Invoice" || racine.nom === "CreditNote") {
-    throw new ErreurLectureCII("Format UBL non pris en charge : demandez à la plateforme de livrer en Factur-X ou CII");
+    throw new ErreurLectureCII("Document UBL : à lire avec lireFactureUBL (ou lireFactureXml, qui reconnaît les deux formats)");
   }
+  return lireFactureCIIArbre(racine);
+}
+
+/** Lecture CII depuis l'arbre XML déjà analysé. */
+export function lireFactureCIIArbre(racine: NoeudXml): FactureCII {
   if (racine.nom !== "CrossIndustryInvoice") throw new ErreurLectureCII("Ce document n'est pas une facture CII (CrossIndustryInvoice)");
 
   const doc = enfant(racine, "ExchangedDocument");
@@ -235,7 +300,8 @@ export function lireFactureCII(xml: string): FactureCII {
 
   // Plusieurs TaxTotalAmount possibles (devise de facture et devise de comptabilisation de la TVA)
   const totauxTva = tous(sommes, "TaxTotalAmount");
-  const tvaNoeud = totauxTva.find((t) => (t.attributs.currencyID ?? devise).toUpperCase() === devise) ?? totauxTva[0];
+  const tvaNoeud =
+    totauxTva.find((t) => (t.attributs.currencyID ?? devise).toUpperCase() === devise) ?? (devise === "EUR" ? totauxTva[0] : undefined);
 
   const ventilation = tous(reglement, "ApplicableTradeTax").slice(0, 50).map((t) => ({
     categorie: texte(enfant(t, "CategoryCode"), 4),
@@ -258,22 +324,21 @@ export function lireFactureCII(xml: string): FactureCII {
   const totalTtc = montant(enfant(sommes, "GrandTotalAmount"));
   const netAPayer = montant(enfant(sommes, "DuePayableAmount"));
 
-  const alertes: string[] = [];
-  if (lignesXml.length > LIGNES_MAX) alertes.push(`Facture de ${lignesXml.length} lignes : seules les ${LIGNES_MAX} premières sont affichées`);
-  if (totalHt === null || totalTtc === null) alertes.push("Montants totaux absents ou illisibles");
-  if (totalHt !== null && totalTva !== null && totalTtc !== null && Math.abs(totalHt + totalTva - totalTtc) > 0.01) {
-    alertes.push(`Totaux incohérents : HT ${totalHt.toFixed(2)} + TVA ${totalTva.toFixed(2)} ≠ TTC ${totalTtc.toFixed(2)}`);
-  }
-  if (ventilation.length && totalTva !== null) {
-    const somme = Math.round(ventilation.reduce((s, v) => s + v.tva, 0) * 100) / 100;
-    if (Math.abs(somme - totalTva) > 0.01) alertes.push("Ventilation de la TVA incohérente avec le total de TVA");
-  }
   const dateEmission = dateCII(enfant(doc, "IssueDateTime"));
-  if (!dateEmission) alertes.push("Date d'émission absente ou illisible");
-  if (!fournisseur.siren) alertes.push("SIREN du fournisseur absent");
-  if (devise !== "EUR") alertes.push(`Facture en ${devise} : conversion en euros à faire à la main`);
+  // Devise : taux explicite (Factur-X EXTENDED) ou total de TVA en euros (BT-111)
+  const explicites: ChangeExplicite[] = [
+    ...tous(reglement, "TaxApplicableTradeCurrencyExchange"),
+    ...tous(reglement, "ApplicableTradeCurrencyExchange"),
+  ].map((c) => ({
+    source: texte(enfant(c, "SourceCurrencyCode"), 3).toUpperCase(),
+    cible: texte(enfant(c, "TargetCurrencyCode"), 3).toUpperCase(),
+    taux: nombre(enfant(c, "ConversionRate")) ?? 0,
+  }));
+  const tvaEurNoeud = devise !== "EUR" ? totauxTva.find((t) => (t.attributs.currencyID ?? "").toUpperCase() === "EUR") : undefined;
+  const tauxChange = tauxVersEuro(devise, explicites, montant(tvaEurNoeud), totalTva);
+  const factureOrigine = texte(chemin(reglement, "InvoiceReferencedDocument", "IssuerAssignedID"), 100) || null;
 
-  return {
+  const sansAlertes = {
     numero,
     typeDocument,
     dateEmission,
@@ -287,10 +352,11 @@ export function lireFactureCII(xml: string): FactureCII {
     netAPayer,
     ventilation,
     lignes,
-    alertes,
+    tauxChange,
+    factureOrigine,
   };
+  return { ...sansAlertes, alertes: alertesCommunes(sansAlertes, lignesXml.length) };
 }
-
 /** Données attendues par la fonction SQL _pa_enregistrer_facture_recue. */
 export function donneesFactureRecue(f: FactureCII): Record<string, unknown> {
   return {
@@ -307,6 +373,8 @@ export function donneesFactureRecue(f: FactureCII): Record<string, unknown> {
     total_ttc: f.totalTtc,
     ventilation_tva: f.ventilation.map((v) => ({ categorie: v.categorie, taux: v.taux, base_ht: v.base, tva: v.tva })),
     lignes: f.lignes.map((l) => ({ designation: l.designation, quantite: l.quantite, prix_unitaire_ht: l.prixUnitaire, total_ht: l.totalHt, taux_tva: l.taux })),
+    taux_change: f.tauxChange,
+    facture_origine_numero: f.factureOrigine ?? "",
     alertes: f.alertes,
   };
 }

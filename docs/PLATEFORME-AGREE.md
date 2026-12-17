@@ -25,6 +25,8 @@ Vérifiez les dates et le détail des obligations sur impots.gouv.fr au moment d
  Factures reçues ─► actions ───► reception.ts                         └─ http.ts ──► partenaire.ts (mapping API)
  Webhook /api/pa/webhook ──► signature.ts + reception.ts / _pa_maj_statut
  Tâche quotidienne ──► synchroniserPA()  (statuts, reprise des dépôts, encaissements, réponses)
+                     └─► synchroniserEReporting()  (src/lib/ereporting : périodes échues, dépôts, statuts)
+ Page E-reporting ──► actions ──► service.ts ──► calcul.ts (pur) ──► FournisseurPA.deposerEReporting
                          └────────────────────────────────────────────────────────────┘
 ```
 
@@ -37,6 +39,8 @@ Vérifiez les dates et le détail des obligations sur impots.gouv.fr au moment d
 | `partenaire.ts` | **Seul fichier propre au partenaire** : chemins, formats, statuts, webhooks |
 | `signature.ts` | HMAC-SHA256 de « horodatage.corps », comparaison en temps constant, fenêtre de 5 minutes |
 | `lecture-cii.ts` | Parseur XML défensif (pas de DTD/entités, taille et profondeur bornées) et lecture des données CII |
+| `lecture-ubl.ts` | Lecture UBL 2.1 (Invoice / CreditNote, EN 16931) avec le même parseur, même structure de sortie que le CII |
+| `lecture-facture.ts` | Aiguillage CII / UBL d'après l'élément racine (document analysé une seule fois) |
 | `extraction-pdf.ts` | Extraction de `factur-x.xml` d'un PDF (flux Flate décompressé par zlib, sortie bornée) |
 | `transmission.ts` / `reception.ts` (server-only) | Orchestration avec Supabase |
 | `demonstration.ts` | Factures fournisseurs fictives (Factur-X complets) pour le simulateur |
@@ -62,7 +66,8 @@ Vérifiez les dates et le détail des obligations sur impots.gouv.fr au moment d
   qu'une dépense de la même entreprise.
 - Limite d'usage `transmission_pa` : 300 dépôts par jour et par entreprise (`src/lib/usage.ts`).
 
-Scénarios SQL : `supabase/tests/140_scenario_pa_transmissions.sql`, `141_scenario_pa_factures_recues.sql`.
+Scénarios SQL : `supabase/tests/140_scenario_pa_transmissions.sql`, `141_scenario_pa_factures_recues.sql`,
+`180_scenario_ereporting_declarations.sql`, `181_scenario_ereporting_achats_etrangers.sql`, `182_scenario_avoirs_devises_recus.sql`.
 Tests unitaires : `src/lib/pa/*.test.ts` (parseur CII et extraction PDF, signature, simulateur, transport HTTP et mapping).
 
 ### Flux
@@ -79,7 +84,8 @@ prestations de services).
 
 **Réception.** Webhook « facture reçue » → entreprise retrouvée par son adresse électronique déclarée (ou son SIREN,
 s'il n'y a qu'une entreprise active avec ce SIREN), fichier téléchargé si absent du webhook, XML lu (extrait du PDF
-ou XML seul ; UBL refusé : demander au partenaire de livrer en Factur-X/CII), fichier déposé, ligne créée. Page
+ou XML seul, CII ou UBL 2.1), fichier déposé, ligne créée (taux de change fourni et référence de la facture d'origine
+compris). Page
 « Factures reçues » : aperçu PDF (URL signée 10 min), accepter → dépense (PDF copié en justificatif), refuser → motif.
 La décision est transmise au fournisseur par la PA (reprise quotidienne en cas d'échec).
 
@@ -94,6 +100,58 @@ La décision est transmise au fournisseur par la PA (reprise quotidienne en cas 
 Format générique (simulateur) : en-têtes `x-pa-horodatage` (secondes Unix) et `x-pa-signature: sha256=<hex>`,
 corps `{"id","type":"statut","identifiant","statut","le","message"}` ou
 `{"id","type":"facture_recue","identifiant","destinataire","fichier":{"base64","type","nom"}}`.
+
+## E-reporting (`supabase/migrations/0024_ereporting.sql`, `src/lib/ereporting/`)
+
+Les opérations qui ne passent pas par une facture électronique domestique entre professionnels sont transmises à
+l'administration par la PA. **Les valeurs réglementaires (fréquences, délai, date de début, périmètre des paiements)
+sont des hypothèses isolées dans `src/lib/ereporting/regles.ts`** (sites officiels non consultables lors de
+l'écriture) : à valider avec le partenaire et la documentation officielle.
+
+| Flux | Contenu (calculé par `calcul.ts`, module pur testé) |
+|---|---|
+| Transactions | Ventes aux particuliers agrégées par jour, nature, catégorie et taux de TVA (avoirs en négatif) ; ventes à des clients professionnels de l'UE ou hors UE, détail par facture (pays, n° de TVA, catégorie AE/K/G) ; achats auprès de fournisseurs étrangers (dépenses qualifiées par l'utilisateur, factures reçues d'un fournisseur sans SIREN et à n° de TVA étranger) |
+| Paiements | Encaissements des prestations de services (ou mixtes, signalées) vendues à des particuliers avec TVA française, ventilés au prorata des taux, agrégés par jour et taux. Exclus : TVA sur les débits, franchise en base (`PAIEMENTS_EN_FRANCHISE`), ventes domestiques B2B (statut « encaissée » du cycle de vie) |
+
+Classement d'une vente d'après le client figé à l'émission : régime UE → UE ; hors UE → hors UE (ou particulier) ;
+France + professionnel avec SIREN → facture électronique (hors e-reporting) ; professionnel français sans SIREN →
+particulier, avec alerte.
+
+**Fréquences par défaut** (paramétrables par entreprise) : réel normal → transactions par décade, paiements mensuels ;
+réel simplifié → mensuelles ; franchise → tous les deux mois. Date limite indicative : fin de période + 10 jours.
+Début par défaut : 1er septembre 2027 (modifiable).
+
+**Base** : `ereporting_parametres` (activation de la transmission automatique, début, fréquences ; administrateurs),
+`ereporting_achats_etrangers` (qualification d'une dépense : origine UE / hors UE, pays ISO, n° de TVA ; membres en
+écriture), `ereporting_declarations` (une ligne par flux, période et version ; données figées, empreinte SHA-256,
+totaux, identifiant PA, statut `a_transmettre` → `deposee` → `acceptee` | `rejetee`, historique). Aucune écriture
+utilisateur sur les déclarations : `demander_ereporting()` contrôle l'accès (rôle en écriture, PA active, période
+terminée) ; `_ereporting_preparer`, `_ereporting_enregistrer_depot`, `_ereporting_echec_depot`,
+`_ereporting_maj_statut` sont réservées au service_role. Une seule version en attente par période ; un renvoi après
+rejet ou une rectification (données modifiées après transmission, sur demande explicite) crée une nouvelle version
+liée (`remplace_id`, transmise à la PA avec l'identifiant remplacé).
+
+**Flux** : la page E-reporting affiche les quatre derniers mois (aperçu calculé en direct, statut, date limite),
+« Transmettre » prépare puis dépose ; la page d'une période montre les données, l'historique des versions, signale
+« Données modifiées depuis la transmission » (empreinte différente) et propose « Retransmettre » / « Actualiser ».
+La tâche quotidienne prépare et dépose les périodes échues non transmises (fenêtre de 120 jours, 5 essais en cas
+d'erreur technique), puis actualise les statuts ; elle ne rectifie jamais seule une période déjà transmise.
+Webhook : événement `statut_ereporting` (générique) / `ereporting.status` (hypothèse partenaire).
+
+Format transmis : format interne `compta-ereporting/1` (voir `calcul.ts`), enveloppé par `requeteDepotEReporting`
+(`partenaire.ts`, `POST /e-reporting`, hypothèse). Si le partenaire impose son propre schéma, la conversion se fait
+dans `partenaire.ts` uniquement. Simulateur : acceptée 2 minutes après le dépôt ; HT total en **,66 €** → rejetée.
+
+## Avoirs et devises (factures reçues)
+
+- **Avoir fournisseur (381)** : `accepter_avoir_recu()`. La table `depenses` n'admet que des montants positifs et la
+  vue des écritures n'en reprend que les montants > 0 : l'avoir est donc comptabilisé en **opérations diverses**
+  (débit 401000, crédit compte de charge pour le HT et 445660 pour la TVA ; TTC sur la charge en franchise), pièce
+  `AVF-<numéro>`, garde de clôture appliquée. La facture d'origine (BT-25) est rattachée si une seule facture reçue
+  du même fournisseur (SIREN, sinon nom) porte ce numéro ; son compte de charge est proposé.
+- **Devise étrangère** : taux lu dans la facture (CII `TaxApplicableTradeCurrencyExchange`, UBL `TaxExchangeRate`,
+  sinon rapport BT-111 / BT-110), modifiable ; sinon saisi à l'acceptation (obligatoire). Dépense ou écritures en
+  euros, taux appliqué conservé (`taux_change_applique`).
 
 ## Variables (serveur uniquement, jamais `NEXT_PUBLIC_`)
 
@@ -127,7 +185,8 @@ Critères :
 3. **Modèle multi-clients** : un compte éditeur, des entreprises clientes rattachées par mandat, raccordement à
    l'annuaire géré par API (sans démarche manuelle de chaque client).
 4. **Formats** : réception livrée en Factur-X ou CII (conversion UBL faite par la PA).
-5. **E-reporting** (B2C, international, paiements) pris en charge à partir des données transmises.
+5. **E-reporting** (B2C, international, paiements) pris en charge à partir des données transmises (format accepté,
+   fréquences, rectificatives, statuts).
 6. Tarification à la facture compatible avec les offres Solo/Pro, SLA, hébergement UE, archivage, réversibilité,
    sous-traitance RGPD.
 
@@ -160,14 +219,20 @@ Critères :
 - [ ] Transmission des factures émises activée par défaut pour les clients professionnels français
 - [ ] Mentions nouvelles obligatoires vérifiées sur les Factur-X (SIREN du client, adresse de livraison, nature
       de l'opération, option TVA sur les débits) — déjà présentes pour la plupart, à revalider sur la norme en vigueur
-- [ ] E-reporting des opérations B2C et internationales et des données de paiement (via la PA) — non implémenté
+- [ ] E-reporting : format et API du partenaire alignés dans `partenaire.ts`, hypothèses de `src/lib/ereporting/regles.ts`
+      validées (fréquences, délais, périmètre des paiements, franchise), transmission automatique activée par entreprise
 - [ ] Statut « encaissée » systématique pour les prestations de services (déclaration automatique en place)
 - [ ] Procédure support : rejet, litige, facture reçue illisible (réponse 422 du webhook)
 
 ## Limites actuelles
 
 - Aucune API de PA réelle n'a été testée : seul le simulateur est fonctionnel de bout en bout.
-- E-reporting (B2C, international, paiements) non couvert.
-- Factures reçues au format UBL refusées ; avoirs fournisseurs et factures en devise à saisir à la main.
+- E-reporting : format interne transmis tel quel (aucun schéma administratif réel implémenté) ; ventes mixtes
+  déclarées en totalité comme services pour les paiements ; acomptes et ventes B2C datés à l'émission ; achats à
+  l'étranger à qualifier à la main (dépenses saisies hors plateforme) ; pas de déclaration « néant » pour une période
+  sans opération.
+- Avoirs fournisseurs : écritures d'OD sans compte auxiliaire fournisseur ; la synthèse de TVA (`synthese_tva`, qui ne
+  lit que les dépenses) n'en reprend pas la TVA à reverser — à régulariser dans la déclaration de TVA.
+- UBL : profils EN 16931 courants ; extensions propres à un pays non lues.
 - Le simulateur est sans état : le statut « encaissée » déclaré n'apparaît pas dans sa consultation (l'application le
   conserve car c'est un statut final).

@@ -16,7 +16,7 @@ function reponse(statut: number, corps: Record<string, unknown>) {
 }
 
 /**
- * Webhook de la plateforme agréée (statuts du cycle de vie, factures reçues).
+ * Webhook de la plateforme agréée (statuts du cycle de vie, factures reçues, statuts d'e-reporting).
  * - signature HMAC vérifiée en temps constant (PA_WEBHOOK_SECRET), horodatage borné (anti-rejeu) ;
  * - idempotent : un événement déjà traité répond 200 sans rien refaire ;
  * - 4xx : événement invalide (ne pas renvoyer) ; 500 : erreur temporaire (la plateforme réessaie).
@@ -73,6 +73,27 @@ export async function POST(request: NextRequest) {
         const transmission = (t as { id: string }).id;
         const { error: eMaj } = await admin.rpc("_pa_maj_statut", {
           p_transmission: transmission,
+          p_statut: evenement.statut,
+          p_le: evenement.le,
+          p_message: evenement.message ?? null,
+          p_evenement: cle,
+        });
+        if (eMaj) throw new Error(eMaj.message);
+      }
+    } else if (evenement.type === "statut_ereporting") {
+      const { data: d, error } = await admin
+        .from("ereporting_declarations")
+        .select("id")
+        .eq("fournisseur", fournisseur.nom)
+        .eq("identifiant_pa", evenement.identifiant)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!d) {
+        console.warn("Webhook PA : statut pour une déclaration d'e-reporting inconnue", evenement.identifiant.slice(0, 60));
+      } else {
+        const declaration = (d as { id: string }).id;
+        const { error: eMaj } = await admin.rpc("_ereporting_maj_statut", {
+          p_declaration: declaration,
           p_statut: evenement.statut,
           p_le: evenement.le,
           p_message: evenement.message ?? null,

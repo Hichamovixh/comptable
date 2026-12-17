@@ -12,6 +12,12 @@ export const LIBELLE_REGIME: Record<RegimeClient, string> = {
 const UE = new Set(["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"]);
 const DOM = new Set(["RE", "GP", "MQ", "GF", "YT"]);
 
+/** Vrai pour un État membre de l'Union européenne autre que la France (code ISO ; « EL » = Grèce). */
+export function estPaysUE(codePays: string): boolean {
+  const c = codePays.toUpperCase();
+  return UE.has(c === "EL" ? "GR" : c);
+}
+
 /** Régime proposé d'après le pays (code ISO) et la qualité de professionnel. */
 export function regimeSuggere(codePays: string, professionnel: boolean, nature: "services" | "biens" = "services"): RegimeClient {
   const c = codePays.toUpperCase();

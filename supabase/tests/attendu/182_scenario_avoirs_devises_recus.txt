@@ -1,0 +1,10 @@
+ligne 35: ERROR:  Facture en GBP : indiquez le taux de change (1 GBP = ? €)
+ligne 36: ERROR:  Taux de change invalide
+ligne 40: ERROR:  Avoir fournisseur : à enregistrer à la main (déduction d'une dépense existante)
+ligne 43: ERROR:  Ce document n'est pas un avoir
+ligne 44: ERROR:  Catégorie de charge invalide
+ligne 45: ERROR:  Catégorie de charge invalide
+ligne 48: ERROR:  Accès refusé
+ligne 59: ERROR:  Avoir AV-7 déjà traité
+ligne 61: ERROR:  Facture en CHF : indiquez le taux de change (1 CHF = ? €)
+ligne 75: ERROR:  permission denied for function _taux_change_recue
