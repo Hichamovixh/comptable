@@ -7,6 +7,7 @@ import { parserLignes } from "@/lib/calc";
 import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
 import { aujourdhui } from "@/lib/format";
 import { modeReglementValide, validerEscompte } from "@/lib/identite";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EtatAction, Nature } from "@/lib/types";
 
 const NATURES: Nature[] = ["services", "biens", "mixte"];
@@ -27,6 +28,17 @@ function donneesFacture(fd: FormData) {
     ...validerEscompte(nombre(fd, "escompte_taux"), nombre(fd, "escompte_jours")),
     mode_reglement: modeReglementValide(texte(fd, "mode_reglement", 20)),
   };
+}
+
+/** Compte dont l'IBAN figure sur la facture (champ présent seulement s'il y a plusieurs comptes) ; vide = compte par défaut. */
+async function enregistrerCompteFacture(supabase: SupabaseClient, entrepriseId: string, factureId: string, fd: FormData) {
+  if (!fd.has("compte_bancaire_id")) return;
+  const compte = texte(fd, "compte_bancaire_id", 36);
+  const requete = compte
+    ? supabase.from("factures_compte_bancaire").upsert({ facture_id: factureId, entreprise_id: entrepriseId, compte_bancaire_id: compte }, { onConflict: "facture_id" })
+    : supabase.from("factures_compte_bancaire").delete().eq("facture_id", factureId).eq("entreprise_id", entrepriseId);
+  const { error } = await requete;
+  if (error) throw new Error(error.message);
 }
 
 async function versFacture(fn: () => Promise<string>): Promise<EtatAction> {
@@ -50,8 +62,10 @@ export async function creerFacture(_: EtatAction, fd: FormData): Promise<EtatAct
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    const id = (data as { id: string }).id;
+    await enregistrerCompteFacture(supabase, entreprise.id, id, fd);
     await memoriserArticles(supabase, entreprise.id, donnees.lignes);
-    return (data as { id: string }).id;
+    return id;
   });
 }
 
@@ -70,6 +84,7 @@ export async function modifierFacture(id: string, _: EtatAction, fd: FormData): 
       .select("id");
     if (error) throw new Error(error.message);
     if (!data?.length) throw new Error("Facture introuvable ou déjà émise : modification impossible (faites un avoir)");
+    await enregistrerCompteFacture(supabase, entreprise.id, id, fd);
     await memoriserArticles(supabase, entreprise.id, donnees.lignes);
   });
 }
@@ -119,7 +134,10 @@ export async function ajouterPaiement(factureId: string, _: EtatAction, fd: Form
     if (!MODES.includes(mode)) throw new Error("Mode invalide");
     const montant = nombre(fd, "montant");
     if (montant <= 0) throw new Error("Montant positif requis");
+    // Compte encaissé : choisi (plusieurs comptes), sinon compte par défaut (attribué par la base)
+    const compte = texte(fd, "compte_bancaire_id", 36);
     const { error } = await supabase.from("paiements").insert({
+      ...(compte ? { compte_bancaire_id: compte } : {}),
       entreprise_id: entreprise.id,
       facture_id: factureId,
       montant,

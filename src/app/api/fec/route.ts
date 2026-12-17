@@ -50,11 +50,14 @@ export async function GET(request: NextRequest) {
   }
   if (!entrepriseId) return new NextResponse("Aucune entreprise", { status: 403 });
 
-  const [{ data: ent }, { data: comptes }] = await Promise.all([
+  const [{ data: ent }, { data: comptes }, { data: banques }] = await Promise.all([
     supabase.from("entreprises").select("siren").eq("id", entrepriseId).single(),
     supabase.from("plan_comptes").select("numero, libelle"),
+    supabase.from("comptes_bancaires").select("compte_num, libelle").eq("entreprise_id", entrepriseId),
   ]);
   const lib = new Map(((comptes ?? []) as { numero: string; libelle: string }[]).map((c) => [c.numero, c.libelle]));
+  // CompteLib des comptes 512xxx : libellé du compte bancaire de l'entreprise (un CompteNum par compte bancaire)
+  for (const b of (banques ?? []) as { compte_num: string; libelle: string }[]) lib.set(b.compte_num, `Banque ${b.libelle}`);
 
   const ecritures: Ecriture[] = [];
   for (let page = 0; ; page++) {

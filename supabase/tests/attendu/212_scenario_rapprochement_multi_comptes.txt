@@ -1,0 +1,9 @@
+ligne 49: ERROR:  Contrepartie invalide
+ligne 50: ERROR:  Contrepartie invalide
+ligne 57: ERROR:  Virement interne : choisissez l'autre compte du virement
+ligne 76: ERROR:  Opération rapprochée : annulez d'abord le rapprochement pour changer de compte
+ligne 77: ERROR:  Encaissement rapproché d'une opération bancaire : son compte est celui du relevé
+ligne 80: ERROR:  Écriture d'un virement interne : supprimez le virement lui-même (Banque › Comptes bancaires)
+ligne 81: ERROR:  Écriture d'un virement interne : supprimez le virement lui-même (Banque › Comptes bancaires)
+ligne 113: ERROR:  Accès refusé
+ligne 114: ERROR:  Compte bancaire introuvable dans cette entreprise

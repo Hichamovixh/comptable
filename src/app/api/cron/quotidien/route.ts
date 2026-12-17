@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
         }
         const e = entreprises.get(r.entreprise_id)!;
         await consommerUsageServeur(admin, r.entreprise_id, "email");
-        const { data: f } = await admin.from("factures").select("date_emission, client_snapshot").eq("id", r.facture_id).single();
+        const { data: f } = await admin.from("factures").select("date_emission, client_snapshot, societe_snapshot").eq("id", r.facture_id).single();
         const { data: jeton } = await admin.rpc("_creer_partage", { p_type: "facture", p_document: r.facture_id, p_entreprise: r.entreprise_id });
         const infos = {
           numero: r.numero,
@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
           reste: Number(r.reste),
           entreprise: e.raison_sociale,
           lien: `${base}/p/${jeton}`,
-          iban: e.iban || undefined,
+          iban: (f as { societe_snapshot: { iban?: string } | null } | null)?.societe_snapshot?.iban || e.iban || undefined,
           tauxPenalites: e.taux_penalites,
           professionnel: (f as { client_snapshot: { est_professionnel?: boolean } | null } | null)?.client_snapshot?.est_professionnel ?? true,
         };

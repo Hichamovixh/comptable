@@ -11,7 +11,7 @@ insert into auth.users values
 
 -- Santé : version lisible sans connexion, fonctions internes fermées
 set role anon;
-select verifier(version_schema() = 22, 'version du schéma lisible par anon');
+select verifier(version_schema() = 28, 'version du schéma lisible par anon');
 select _cle_nom('x');
 select _siren_valide('552032534');
 select etat_demarrage('00000000-0000-0000-0000-000000000000', '2026-01-01');
@@ -20,7 +20,7 @@ reset role;
 
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-select verifier(version_schema() = 22, 'version du schéma lisible par authenticated');
+select verifier(version_schema() = 28, 'version du schéma lisible par authenticated');
 select _cle_nom('x');
 select _champ('{}'::jsonb, 'x', 1);
 select _ligne('{}'::jsonb, 1);

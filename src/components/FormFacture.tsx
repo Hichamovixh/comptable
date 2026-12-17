@@ -3,7 +3,8 @@ import { DocumentContexte } from "@/components/DocumentContexte";
 import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { ChampTexteDocument, ConditionsPaiementDocument, type TextesInitiaux } from "@/components/TextesDocument";
-import type { Client, EtatAction, Facture } from "@/lib/types";
+import { formaterIban, nomCompte } from "@/lib/banque/comptes";
+import type { Client, CompteBancaire, EtatAction, Facture } from "@/lib/types";
 
 type Props = {
   action: (e: EtatAction, fd: FormData) => Promise<EtatAction>;
@@ -14,9 +15,12 @@ type Props = {
   facture?: Facture;
   /** Textes et conditions par défaut de l'entreprise (nouvelle facture). */
   defauts?: TextesInitiaux;
+  /** Comptes bancaires actifs : choix du compte dont l'IBAN figure sur la facture (s'il y en a plusieurs) */
+  comptesBancaires?: CompteBancaire[];
+  compteChoisi?: string | null;
 };
 
-export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne, defauts }: Props) {
+export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne, defauts, comptesBancaires = [], compteChoisi }: Props) {
   const textes: TextesInitiaux = facture
     ? {
         texte_intro: facture.texte_intro ?? "",
@@ -27,6 +31,7 @@ export function FormFacture({ action, clients, franchise, facture, articles, cli
       }
     : defauts ?? { texte_intro: "", texte_conclusion: "" };
   const avoir = facture?.type === "avoir";
+  const defaut = comptesBancaires.find((c) => c.par_defaut);
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={facture ? "Enregistrer le brouillon" : "Créer le brouillon"}>
       <DocumentContexte initiales={facture?.lignes ?? []} franchise={franchise}>
@@ -54,6 +59,17 @@ export function FormFacture({ action, clients, franchise, facture, articles, cli
         <input id="objet" name="objet" defaultValue={facture?.objet ?? ""} className="champ" />
       </div>
       <ChampTexteDocument nom="texte_intro" label="Introduction" valeur={textes.texte_intro} aide="Imprimée avant le détail (texte par défaut réglé dans Paramètres)." />
+      {comptesBancaires.length > 1 && (
+        <div>
+          <label className="etiquette" htmlFor="compte_bancaire_id">Compte de règlement (IBAN et QR code imprimés sur la facture)</label>
+          <select id="compte_bancaire_id" name="compte_bancaire_id" defaultValue={compteChoisi ?? ""} className="champ">
+            <option value="">Compte par défaut{defaut ? ` — ${nomCompte(defaut)}${defaut.iban ? ` · ${formaterIban(defaut.iban)}` : ""}` : ""}</option>
+            {comptesBancaires.filter((c) => !c.par_defaut).map((c) => (
+              <option key={c.id} value={c.id}>{nomCompte(c)}{c.iban ? ` · ${formaterIban(c.iban)}` : " · sans IBAN"}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Notes</label>

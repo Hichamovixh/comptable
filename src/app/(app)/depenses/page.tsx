@@ -4,6 +4,8 @@ import { EtatVide } from "@/components/EtatVide";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { JoindreJustificatif } from "@/components/JoindreJustificatif";
 import { contexte } from "@/lib/auth";
+import { comptesActifs, nomCompte } from "@/lib/banque/comptes";
+import { listerComptesBancaires } from "@/lib/banque/requetes";
 import { lectureConfiguree } from "@/lib/lecture-justificatif";
 import { dateFr, eur } from "@/lib/format";
 import type { Compte, Depense } from "@/lib/types";
@@ -14,7 +16,7 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
   const { supabase, entreprise, peutEcrire } = await contexte();
   const annee = /^\d{4}$/.test(String(sp.annee ?? "")) ? Number(sp.annee) : new Date().getFullYear();
 
-  const [{ data: d, error }, { data: c }] = await Promise.all([
+  const [{ data: d, error }, { data: c }, comptesBancaires] = await Promise.all([
     supabase
       .from("depenses")
       .select("*")
@@ -23,7 +25,9 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
       .lte("date_depense", `${annee}-12-31`)
       .order("date_depense", { ascending: false }),
     supabase.from("plan_comptes").select("*").eq("usage_depense", true).order("libelle"),
+    listerComptesBancaires(supabase, entreprise.id),
   ]);
+  const nomBanque = new Map(comptesBancaires.map((x) => [x.id, nomCompte(x)]));
   if (error) throw new Error(error.message);
   const depenses = (d ?? []) as Depense[];
   const comptes = (c ?? []) as Compte[];
@@ -41,7 +45,7 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
       </div>
       {peutEcrire && (
         <section id="nouvelle-depense" aria-label="Nouvelle dépense">
-          <FormDepense action={creerDepense} comptes={comptes} franchise={entreprise.regime_tva === "franchise"} lectureAuto={lectureConfiguree()} />
+          <FormDepense action={creerDepense} comptes={comptes} franchise={entreprise.regime_tva === "franchise"} lectureAuto={lectureConfiguree()} comptesBancaires={comptesActifs(comptesBancaires)} />
         </section>
       )}
       {depenses.length === 0 ? (
@@ -79,7 +83,12 @@ export default async function PageDepenses(props: PageProps<"/depenses">) {
                     <td className="num">{eur(x.montant_ht)}</td>
                     <td className="num">{eur(x.montant_tva)}</td>
                     <td>
-                      {x.date_paiement ? dateFr(x.date_paiement) : peutEcrire ? (
+                      {x.date_paiement ? (
+                        <>
+                          {dateFr(x.date_paiement)}
+                          {comptesBancaires.length > 1 && x.compte_bancaire_id && <span className="block text-xs text-discret">{nomBanque.get(x.compte_bancaire_id)}</span>}
+                        </>
+                      ) : peutEcrire ? (
                         <FormulaireAction action={marquerDepensePayee.bind(null, x.id)} libelle="Payée aujourd'hui" variante="normal" descriptionBouton={`Marquer la dépense ${x.fournisseur} comme payée aujourd'hui`}>{null}</FormulaireAction>
                       ) : "Non"}
                     </td>

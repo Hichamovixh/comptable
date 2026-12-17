@@ -6,7 +6,7 @@
  * Version du schéma attendue par ce code : numéro de la dernière migration qui redéfinit public.version_schema().
  * Chaque nouvelle migration qui change le schéma met à jour les deux (fonction SQL et constante).
  */
-export const VERSION_SCHEMA_ATTENDUE = 22;
+export const VERSION_SCHEMA_ATTENDUE = 28;
 
 /** Variables sans lesquelles l'application ne fonctionne pas correctement en production. */
 export const VARIABLES_OBLIGATOIRES = [

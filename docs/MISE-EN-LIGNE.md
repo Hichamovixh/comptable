@@ -41,7 +41,7 @@ Supabase héberge la base PostgreSQL, les comptes utilisateurs (authentification
 
 ### 1.2 Appliquer les migrations (créer les tables)
 
-Les fichiers `supabase/migrations/0001_init.sql` à `0022_onboarding.sql` (et les suivants s'il y en a) créent toute la base.
+Les fichiers `supabase/migrations/0001_init.sql` à `0028_version_schema.sql` (et les suivants s'il y en a) créent toute la base.
 Ils doivent être exécutés **une seule fois, un par un, dans l'ordre des numéros**. Deux méthodes, au choix.
 
 **Méthode A — dans le navigateur (aucun outil à installer)**
@@ -320,7 +320,7 @@ Pour ajuster un plafond (SQL Editor) : `update public.limites_usage set par_jour
 | Migration : `relation "…" already exists` | migration déjà exécutée (double clic, ou mélange méthodes A/B) | passez à la suivante ; avec la CLI : `npx supabase migration repair --status applied <numéro>` |
 | Migration : `relation "…" does not exist` / `function … does not exist` | une migration précédente a été sautée | reprenez à la première non exécutée, dans l'ordre |
 | Migration : `permission denied` | requête exécutée hors du SQL Editor du projet | exécutez-la dans **SQL Editor** (rôle `postgres`) |
-| `/api/sante` : « fonction version_schema() absente » | migrations arrêtées avant `0022_onboarding.sql` | appliquez les migrations restantes (étape 1.2) |
+| `/api/sante` : « fonction version_schema() absente » | migrations arrêtées avant `0022_onboarding.sql` (la version attendue est celle de la dernière migration, 28 à ce jour) | appliquez les migrations restantes (étape 1.2) |
 | `/api/sante` : « Migrations en retard » | mise à jour du code sans la nouvelle migration | appliquez-la (étape 8) |
 | `/api/sante` : « clé refusée » | clé publishable fausse ou d'un autre projet | recopiez-la (étape 1.3), puis **Redeploy** |
 | `/api/sante` : « serveur Supabase injoignable » | URL fausse, ou projet Free mis en pause après 7 jours d'inactivité | vérifiez l'URL ; Supabase → **Restore project** |

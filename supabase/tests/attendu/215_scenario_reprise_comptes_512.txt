@@ -1,0 +1,2 @@
+ligne 34: ERROR:  Compte 512400 : aucun compte bancaire de l'entreprise ne lui correspond (Banque › Comptes bancaires)
+ligne 36: ERROR:  Compte 512150 : aucun compte bancaire de l'entreprise ne lui correspond (Banque › Comptes bancaires)

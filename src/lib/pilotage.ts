@@ -1,11 +1,12 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listerDepensesOuvertes, listerFacturesOuvertes } from "./banque/requetes";
+import { compteParDefaut } from "./banque/comptes";
+import { listerComptesBancaires, listerDepensesOuvertes, listerFacturesOuvertes } from "./banque/requetes";
 import { compteDeResultat, type Solde } from "./etats";
 import { ajouterJours, arrondi2, aujourdhui } from "./format";
 import { occurrences, type Frequence } from "./recurrence";
 import { projeterTresorerie, type Mouvement } from "./tresorerie";
-import type { Entreprise } from "./types";
+import type { CompteBancaire, Entreprise } from "./types";
 
 const iso = (a: number, m: number, j: number) => new Date(Date.UTC(a, m - 1, j)).toISOString().slice(0, 10);
 
@@ -36,29 +37,49 @@ async function tvaNette(supabase: SupabaseClient, entrepriseId: string, debut: s
   return ((data ?? []) as { sens: string; tva: number }[]).reduce((t, l) => t + (l.sens === "collectee" ? Number(l.tva) : -Number(l.tva)), 0);
 }
 
-export async function chargerPrevision(supabase: SupabaseClient, e: Entreprise, horizonJours = 90) {
+/**
+ * Prévision de trésorerie, consolidée (tous les comptes bancaires et la caisse) ou limitée à un compte bancaire
+ * (`compteId`) : ce compte reçoit les factures qui lui sont affectées ; le compte par défaut reçoit en plus
+ * toutes les factures sans compte choisi et les autres flux (récurrences, fournisseurs, impôts, charges courantes).
+ */
+export async function chargerPrevision(supabase: SupabaseClient, e: Entreprise, horizonJours = 90, compteId?: string | null) {
   const jour = aujourdhui();
   const fin = ajouterJours(jour, horizonJours);
   const a = Number(jour.slice(0, 4)), m = Number(jour.slice(5, 7)), j = Number(jour.slice(8, 10));
   const il90 = ajouterJours(jour, -90);
 
-  const [{ data: soldes }, factures, depenses, { data: modeles }, { data: payees }, { data: remu }] = await Promise.all([
+  const [{ data: soldes }, facturesToutes, depensesToutes, { data: modeles }, { data: payees }, { data: remu }, comptesBancaires] = await Promise.all([
     supabase.rpc("soldes", { p_entreprise: e.id, p_debut: "1900-01-01", p_fin: jour }),
     listerFacturesOuvertes(supabase, e.id),
     listerDepensesOuvertes(supabase, e.id),
     supabase.from("modeles_recurrents").select("nom, objet, total_ttc, prochaine_date, frequence, jour, fin").eq("entreprise_id", e.id).eq("actif", true),
     supabase.from("depenses").select("montant_ttc").eq("entreprise_id", e.id).gte("date_paiement", il90).lte("date_paiement", jour),
     supabase.from("ecritures_od").select("montant").eq("entreprise_id", e.id).in("compte_debit", ["641000", "645000"]).gte("date_ecriture", il90).lte("date_ecriture", jour),
+    listerComptesBancaires(supabase, e.id),
   ]);
 
-  const solde = ((soldes ?? []) as Solde[]).filter((s) => /^5(12|3)/.test(s.compte_num)).reduce((t, s) => t + Number(s.debit) - Number(s.credit), 0);
+  const lignesSoldes = (soldes ?? []) as Solde[];
+  const soldeDe = (num: string) => lignesSoldes.filter((s) => s.compte_num === num).reduce((t, s) => t + Number(s.debit) - Number(s.credit), 0);
+  const soldesBancaires: { compte: CompteBancaire; solde: number }[] = comptesBancaires
+    .map((c) => ({ compte: c, solde: arrondi2(soldeDe(c.compte_num)) }))
+    .filter((x) => !x.compte.archive || Math.abs(x.solde) >= 0.005);
+  const compte = compteId ? comptesBancaires.find((c) => c.id === compteId) ?? null : null;
+  const defaut = compteParDefaut(comptesBancaires);
+  // Flux non affectés à un compte : compte par défaut (ou vue consolidée)
+  const fluxGeneraux = !compte || compte.par_defaut;
+  const factures = compte ? facturesToutes.filter((f) => (f.compte_bancaire_id ?? defaut?.id) === compte.id) : facturesToutes;
+  const depenses = fluxGeneraux ? depensesToutes : [];
+
+  const solde = compte
+    ? soldeDe(compte.compte_num)
+    : lignesSoldes.filter((s) => /^5(12|3)/.test(s.compte_num)).reduce((t, s) => t + Number(s.debit) - Number(s.credit), 0);
   const mouvements: Mouvement[] = [];
 
   for (const f of factures) {
     mouvements.push({ date: f.echeance ?? ajouterJours(f.date_emission, e.delai_paiement_jours), montant: f.reste, libelle: `${f.numero} — ${f.client}`, categorie: "client" });
   }
 
-  for (const r of (modeles ?? []) as { nom: string; objet: string; total_ttc: number; prochaine_date: string; frequence: Frequence; jour: number; fin: string | null }[]) {
+  for (const r of (fluxGeneraux ? modeles ?? [] : []) as { nom: string; objet: string; total_ttc: number; prochaine_date: string; frequence: Frequence; jour: number; fin: string | null }[]) {
     for (const d of occurrences(r.prochaine_date, r.frequence, r.jour, fin, r.fin)) {
       mouvements.push({ date: ajouterJours(d, e.delai_paiement_jours), montant: Number(r.total_ttc), libelle: `${r.nom || r.objet} (récurrente)`, categorie: "recurrent" });
     }
@@ -68,7 +89,9 @@ export async function chargerPrevision(supabase: SupabaseClient, e: Entreprise, 
   }
 
   // TVA
-  if (e.regime_tva === "reel_normal") {
+  if (!fluxGeneraux) {
+    // Compte secondaire : aucune échéance fiscale imputée
+  } else if (e.regime_tva === "reel_normal") {
     const moisPrec = { debut: iso(a, m - 1, 1), fin: iso(a, m, 0) };
     if (j < 19) {
       const t = await tvaNette(supabase, e.id, moisPrec.debut, moisPrec.fin);
@@ -86,7 +109,7 @@ export async function chargerPrevision(supabase: SupabaseClient, e: Entreprise, 
   }
 
   // Acomptes d'IS : 25 % de l'IS de l'exercice précédent s'il dépasse 3 000 €
-  if (e.regime_fiscal === "is") {
+  if (fluxGeneraux && e.regime_fiscal === "is") {
     const { data: sN1 } = await supabase.rpc("soldes", { p_entreprise: e.id, p_debut: iso(a - 1, 1, 1), p_fin: iso(a - 1, 12, 31) });
     const isN1 = compteDeResultat((sN1 ?? []) as Solde[]).impot;
     if (isN1 > 3000) {
@@ -99,7 +122,13 @@ export async function chargerPrevision(supabase: SupabaseClient, e: Entreprise, 
 
   const depensesPayees = ((payees ?? []) as { montant_ttc: number }[]).reduce((t, x) => t + Number(x.montant_ttc), 0);
   const remuneration = ((remu ?? []) as { montant: number }[]).reduce((t, x) => t + Number(x.montant), 0);
-  const chargesMensuelles = arrondi2((depensesPayees + remuneration) / 3);
+  const chargesMensuelles = fluxGeneraux ? arrondi2((depensesPayees + remuneration) / 3) : 0;
 
-  return { ...projeterTresorerie({ aujourdhui: jour, solde, mouvements, chargesMensuelles, horizonJours }), chargesMensuelles, soldeInitial: arrondi2(solde) };
+  return {
+    ...projeterTresorerie({ aujourdhui: jour, solde, mouvements, chargesMensuelles, horizonJours }),
+    chargesMensuelles,
+    soldeInitial: arrondi2(solde),
+    soldesBancaires,
+    compte,
+  };
 }

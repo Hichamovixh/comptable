@@ -3,18 +3,21 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { analyserJustificatif } from "@/app/(app)/depenses/actions";
 import { aujourdhui, eur } from "@/lib/format";
-import type { Compte, EtatAction } from "@/lib/types";
+import { nomCompte } from "@/lib/banque/comptes";
+import type { Compte, CompteBancaire, EtatAction } from "@/lib/types";
 
 type Props = {
   action: (e: EtatAction, fd: FormData) => Promise<EtatAction>;
   comptes: Compte[];
   franchise: boolean;
   lectureAuto: boolean;
+  /** Comptes bancaires actifs (compte par défaut en tête) : choix du compte de paiement s'il y en a plusieurs */
+  comptesBancaires?: CompteBancaire[];
 };
 
 const VIDE = { date: "", fournisseur: "", libelle: "", compte: "606400", montant: "", saisie: "ttc", taux: "20", htExact: "", tvaExact: "" };
 
-export function FormDepense({ action, comptes, franchise, lectureAuto }: Props) {
+export function FormDepense({ action, comptes, franchise, lectureAuto, comptesBancaires = [] }: Props) {
   const ref = useRef<HTMLFormElement>(null);
   const [v, setV] = useState({ ...VIDE, date: aujourdhui(), taux: franchise ? "0" : "20" });
   const [payee, setPayee] = useState(true);
@@ -133,6 +136,14 @@ export function FormDepense({ action, comptes, franchise, lectureAuto }: Props) 
           <div>
             <label className="etiquette" htmlFor="date_paiement">Payée le</label>
             <input id="date_paiement" name="date_paiement" type="date" defaultValue={aujourdhui()} className="champ" />
+          </div>
+        )}
+        {payee && comptesBancaires.length > 1 && (
+          <div>
+            <label className="etiquette" htmlFor="compte_bancaire_id">Payée depuis</label>
+            <select id="compte_bancaire_id" name="compte_bancaire_id" defaultValue={comptesBancaires[0].id} className="champ">
+              {comptesBancaires.map((c) => <option key={c.id} value={c.id}>{nomCompte(c)}</option>)}
+            </select>
           </div>
         )}
       </div>

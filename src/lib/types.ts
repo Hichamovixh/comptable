@@ -128,6 +128,19 @@ export type Paiement = {
   montant: number;
   mode: string;
   reference: string;
+  compte_bancaire_id?: string;
+};
+
+/** Compte bancaire de l'entreprise (compte comptable 512xxx propre). */
+export type CompteBancaire = {
+  id: string;
+  libelle: string;
+  banque: string;
+  iban: string;
+  bic: string;
+  compte_num: string;
+  par_defaut: boolean;
+  archive: boolean;
 };
 
 export type Depense = {
@@ -141,6 +154,7 @@ export type Depense = {
   montant_ttc: number;
   date_paiement: string | null;
   justificatif_path: string | null;
+  compte_bancaire_id?: string | null;
 };
 
 export type Compte = { numero: string; libelle: string; usage_depense: boolean };

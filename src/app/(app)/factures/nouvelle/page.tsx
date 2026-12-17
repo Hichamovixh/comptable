@@ -1,6 +1,8 @@
 import { FormFacture } from "@/components/FormFacture";
 import { contexte } from "@/lib/auth";
 import { lireIdentite } from "@/lib/identite-serveur";
+import { comptesActifs } from "@/lib/banque/comptes";
+import { listerComptesBancaires } from "@/lib/banque/requetes";
 import { listerArticles, listerClients } from "@/lib/requetes";
 import { creerFacture } from "../actions";
 
@@ -8,6 +10,7 @@ export default async function PageNouvelleFacture(props: PageProps<"/factures/no
   const sp = await props.searchParams;
   const [clients, articles, { supabase, entreprise }] = await Promise.all([listerClients(), listerArticles(), contexte()]);
   const identite = await lireIdentite(supabase, entreprise.id);
+  const comptesBancaires = comptesActifs(await listerComptesBancaires(supabase, entreprise.id));
   const preselection = typeof sp.client === "string" && clients.some((c) => c.id === sp.client) ? sp.client : undefined;
   return (
     <div className="space-y-4">
@@ -26,6 +29,7 @@ export default async function PageNouvelleFacture(props: PageProps<"/factures/no
           escompte_jours: identite.escompte_jours,
           mode_reglement: identite.mode_reglement,
         }}
+        comptesBancaires={comptesBancaires}
       />
     </div>
   );
