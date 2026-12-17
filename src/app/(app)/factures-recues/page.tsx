@@ -18,6 +18,7 @@ type Ligne = {
   date_emission: string | null;
   date_echeance: string | null;
   total_ttc: number | null;
+  devise: string;
   statut: StatutTraitement;
   recue_le: string;
 };
@@ -35,7 +36,7 @@ export default async function PageFacturesRecues(props: PageProps<"/factures-rec
   const { supabase, entreprise, peutEcrire } = await contexte();
   let requete = supabase
     .from("factures_recues")
-    .select("id, fournisseur_nom, numero, type_document, date_emission, date_echeance, total_ttc, statut, recue_le")
+    .select("id, fournisseur_nom, numero, type_document, date_emission, date_echeance, total_ttc, devise, statut, recue_le")
     .eq("entreprise_id", entreprise.id)
     .order("recue_le", { ascending: false })
     .limit(500);
@@ -98,7 +99,7 @@ export default async function PageFacturesRecues(props: PageProps<"/factures-rec
                   <td>{l.numero}</td>
                   <td>{dateFr(l.date_emission)}</td>
                   <td>{dateFr(l.date_echeance)}</td>
-                  <td className="num">{l.total_ttc === null ? "—" : eur(l.total_ttc)}</td>
+                  <td className="num">{l.total_ttc === null ? "—" : l.devise !== "EUR" ? `${l.total_ttc.toFixed(2)} ${l.devise}` : eur(l.total_ttc)}</td>
                   <td><span className={`pastille ${COULEURS_TRAITEMENT[l.statut]}`}>{LIBELLES_TRAITEMENT[l.statut]}</span></td>
                 </tr>
               ))}

@@ -10,16 +10,21 @@
  *   - montant TTC finissant par ,66 € : facture rejetée par la plateforme (+1 min) ;
  *   - SIREN destinataire commençant par 999 : absent de l'annuaire (dépôt refusé) ;
  *   - fichier sans XML Factur-X : dépôt refusé.
+ * E-reporting : déclaration déposée puis acceptée (+2 min) ; montant HT total finissant par ,66 € :
+ *   rejetée (+2 min) ; période non terminée, SIREN invalide ou format inconnu : dépôt refusé.
  */
 import { createHash } from "node:crypto";
+import { FORMAT_EREPORTING } from "../ereporting/calcul";
 import { fichierDemonstration, identifiantDemonstration, lireIdentifiantDemonstration, MODELES_DEMONSTRATION } from "./demonstration";
 import { interpreterEvenementGenerique } from "./evenement-generique";
 import { extraireXmlFacturX } from "./extraction-pdf";
 import { verifierSignature } from "./signature";
 import {
   ErreurPA,
+  type DepotEReporting,
   type DepotFacture,
   type Destinataire,
+  type EtatEReporting,
   type EtatTransmission,
   type EvenementStatut,
   type EvenementWebhook,
@@ -27,17 +32,19 @@ import {
   type FournisseurPA,
   type ReponseFactureRecue,
   type ResultatDepot,
+  type ResultatDepotEReporting,
   type StatutPA,
 } from "./types";
 
-export type DelaisSimulateur = { emise: number; recue: number; miseADisposition: number; decision: number; rejet: number };
+export type DelaisSimulateur = { emise: number; recue: number; miseADisposition: number; decision: number; rejet: number; ereporting: number };
 
 /** Délais en secondes après le dépôt. */
-export const DELAIS_PAR_DEFAUT: DelaisSimulateur = { emise: 60, recue: 120, miseADisposition: 300, decision: 3600, rejet: 60 };
+export const DELAIS_PAR_DEFAUT: DelaisSimulateur = { emise: 60, recue: 120, miseADisposition: 300, decision: 3600, rejet: 60, ereporting: 120 };
 
 type Issue = "A" | "R" | "X";
 
 const RE_IDENTIFIANT = /^SIM-([0-9a-z]{6,12})-([ARX])-([0-9a-f]{8})$/;
+const RE_IDENTIFIANT_ER = /^SIMER-([0-9a-z]{6,12})-([AX])-([0-9a-f]{8})$/;
 
 export type OptionsSimulateur = {
   secretWebhook?: string;
@@ -156,6 +163,40 @@ export class SimulateurPA implements FournisseurPA {
       throw new ErreurPA("Encaissement invalide", "validation", true, 422);
     }
     return { statut: "encaissee", le: this.horloge().toISOString(), message: `Encaissement de ${encaissement.montant.toFixed(2)} € le ${encaissement.date}` };
+  }
+
+  async deposerEReporting(d: DepotEReporting): Promise<ResultatDepotEReporting> {
+    if (!/^\d{9}$/.test(d.declarant.siren)) throw new ErreurPA("SIREN du déclarant invalide", "validation", true, 422);
+    if (d.donnees.format !== FORMAT_EREPORTING) throw new ErreurPA("Format des données d'e-reporting non reconnu", "validation", true, 422);
+    if (d.flux !== "transactions" && d.flux !== "paiements") throw new ErreurPA("Flux d'e-reporting inconnu", "validation", true, 422);
+    const maintenant = this.horloge();
+    const jour = maintenant.toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.periode.debut) || !/^\d{4}-\d{2}-\d{2}$/.test(d.periode.fin) || d.periode.fin < d.periode.debut) {
+      throw new ErreurPA("Période d'e-reporting invalide", "validation", true, 422);
+    }
+    if (d.periode.fin >= jour) throw new ErreurPA("Période d'e-reporting non terminée", "validation", true, 422);
+    const totaux = d.donnees.totaux as { montant_ht?: unknown } | undefined;
+    const ht = typeof totaux?.montant_ht === "number" ? totaux.montant_ht : 0;
+    const issue = Math.round(Math.abs(ht) * 100) % 100 === 66 ? "X" : "A";
+    const empreinte = createHash("sha256").update(`${d.idempotence}|${d.version}|${d.declarant.siren}|${d.flux}|${d.periode.debut}`).digest("hex").slice(0, 8);
+    return { identifiant: `SIMER-${maintenant.getTime().toString(36)}-${issue}-${empreinte}`, statut: "deposee", le: maintenant.toISOString() };
+  }
+
+  async consulterEReporting(identifiant: string): Promise<EtatEReporting> {
+    const m = RE_IDENTIFIANT_ER.exec(identifiant);
+    if (!m) throw new ErreurPA("Déclaration inconnue de la plateforme (simulateur)", "introuvable", true, 404);
+    const depot = new Date(parseInt(m[1], 36));
+    const historique: EtatEReporting["historique"] = [{ statut: "deposee", le: depot.toISOString() }];
+    if ((this.horloge().getTime() - depot.getTime()) / 1000 >= this.delais.ereporting) {
+      const le = new Date(depot.getTime() + this.delais.ereporting * 1000).toISOString();
+      historique.push(
+        m[2] === "X"
+          ? { statut: "rejetee", le, message: "Rejet simulé : contrôle de cohérence de l'administration (montant HT en ,66 €)" }
+          : { statut: "acceptee", le },
+      );
+    }
+    const dernier = historique[historique.length - 1];
+    return { statut: dernier.statut, le: dernier.le, ...(dernier.message ? { message: dernier.message } : {}), historique };
   }
 
   /** Événements « facture reçue » de démonstration pour un destinataire (sans fichier : téléchargé ensuite). */

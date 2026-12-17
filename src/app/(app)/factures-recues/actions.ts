@@ -26,7 +26,16 @@ async function notifierPlateforme(id: string): Promise<string> {
   return ok ? " Le fournisseur en est informé par la plateforme." : " La réponse au fournisseur sera retransmise automatiquement.";
 }
 
-/** Accepter : copie du PDF en justificatif, puis dépense pré-remplie créée en base dans la même transaction. */
+/** Taux de change saisi (1 unité de la devise = x €), facultatif ; null si absent. */
+function tauxSaisi(fd: FormData): number | null {
+  const brut = texte(fd, "taux_change", 30).replace(",", ".").replace(/\s/g, "");
+  if (!brut) return null;
+  const t = Number(brut);
+  if (!Number.isFinite(t) || t <= 0 || t >= 100_000) throw new Error("Taux de change invalide : nombre positif, ex. 0,92 pour 1 USD = 0,92 €");
+  return t;
+}
+
+/** Accepter : copie du PDF en justificatif, puis dépense pré-remplie (en euros) créée en base dans la même transaction. */
 export async function accepterFactureRecue(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
   let complement = "";
   const res = await executer(async () => {
@@ -34,6 +43,7 @@ export async function accepterFactureRecue(id: string, _: EtatAction, fd: FormDa
     const compte = texte(fd, "compte", 10);
     if (!/^\d{6}$/.test(compte)) throw new Error("Choisissez une catégorie de dépense");
     const datePaiement = fd.get("payee") === "on" ? dateOuNull(fd, "date_paiement") ?? aujourdhui() : null;
+    const taux = tauxSaisi(fd);
 
     const { data, error } = await supabase
       .from("factures_recues")
@@ -56,7 +66,7 @@ export async function accepterFactureRecue(id: string, _: EtatAction, fd: FormDa
       if (eUp) throw new Error(`Copie du justificatif : ${eUp.message}`);
     }
     const { error: eRpc } = await supabase.rpc("accepter_facture_recue", {
-      p_facture_recue: id, p_compte: compte, p_date_paiement: datePaiement, p_justificatif: justificatif,
+      p_facture_recue: id, p_compte: compte, p_date_paiement: datePaiement, p_justificatif: justificatif, p_taux_change: taux,
     });
     if (eRpc) {
       if (justificatif) await supabase.storage.from("justificatifs").remove([justificatif]);
@@ -66,6 +76,24 @@ export async function accepterFactureRecue(id: string, _: EtatAction, fd: FormDa
   });
   if (res.erreur) return res;
   return { ok: `Facture acceptée : dépense créée.${complement}` };
+}
+
+/**
+ * Accepter un avoir fournisseur : écritures d'opérations diverses qui diminuent la charge et la TVA
+ * déductible (la table des dépenses n'admet pas de montant négatif, voir 0024).
+ */
+export async function accepterAvoirRecu(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {
+  let complement = "";
+  const res = await executer(async () => {
+    const { supabase } = await contexteEcriture();
+    const compte = texte(fd, "compte", 10);
+    if (!/^\d{6}$/.test(compte)) throw new Error("Choisissez la catégorie de charge à diminuer");
+    const { error } = await supabase.rpc("accepter_avoir_recu", { p_facture_recue: id, p_compte: compte, p_taux_change: tauxSaisi(fd) });
+    if (error) throw new Error(error.message);
+    complement = await notifierPlateforme(id);
+  });
+  if (res.erreur) return res;
+  return { ok: `Avoir accepté : charge et TVA déductible diminuées (écritures dans le journal).${complement}` };
 }
 
 export async function refuserFactureRecue(id: string, _: EtatAction, fd: FormData): Promise<EtatAction> {

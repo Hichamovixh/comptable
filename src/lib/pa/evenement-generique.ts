@@ -5,10 +5,12 @@
  *
  *   { "id": "evt_…", "type": "statut", "identifiant": "…", "statut": "approuvee" | 205,
  *     "le": "2026-12-15T10:00:00Z", "message": "…" }
+ *   { "id": "evt_…", "type": "statut_ereporting", "identifiant": "…", "statut": "acceptee" | "rejetee" | "deposee",
+ *     "le": "…", "message": "…" }
  *   { "id": "evt_…", "type": "facture_recue", "identifiant": "…", "destinataire": "552032534",
  *     "fichier": { "base64": "…", "type": "application/pdf", "nom": "facture.pdf" } }   (fichier facultatif)
  */
-import { ErreurPA, estStatutPA, statutDepuisCode, type EvenementWebhook, type FichierRecu, type StatutPA } from "./types";
+import { ErreurPA, estStatutEReporting, estStatutPA, statutDepuisCode, type EvenementWebhook, type FichierRecu, type StatutPA } from "./types";
 
 export const TAILLE_MAX_FICHIER_RECU = 10 * 1024 * 1024;
 
@@ -63,6 +65,12 @@ export function interpreterEvenementGenerique(corps: string, maintenant = new Da
     if (!identifiant || !statut) throw new ErreurPA("Événement de statut incomplet", "validation", true);
     const message = chaine(o.message, 500);
     return { type: "statut", id, identifiant, statut, le: dateIso(o.le, maintenant), ...(message ? { message } : {}) };
+  }
+  if (o.type === "statut_ereporting") {
+    const statut = o.statut;
+    if (!identifiant || !estStatutEReporting(statut)) throw new ErreurPA("Événement d'e-reporting incomplet", "validation", true);
+    const message = chaine(o.message, 500);
+    return { type: "statut_ereporting", id, identifiant, statut, le: dateIso(o.le, maintenant), ...(message ? { message } : {}) };
   }
   if (o.type === "facture_recue") {
     const destinataire = chaine(o.destinataire, 100);

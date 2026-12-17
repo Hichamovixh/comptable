@@ -90,17 +90,38 @@ const GUIDES: Guide[] = [
       <>Un administrateur active la facture électronique dans <L href="/parametres#facture-electronique">Entreprise</L> et vérifie l&apos;adresse de facturation électronique (en général votre SIREN), puis « Vérifier ma présence dans l&apos;annuaire ».</>,
       <>Les factures de vos fournisseurs arrivent dans <L href="/factures-recues">Factures reçues</L> : fournisseur, montants, TVA et aperçu du PDF sont lus automatiquement.</>,
       <><strong>Accepter</strong> crée la dépense pré-remplie (catégorie proposée, PDF joint en justificatif) ; <strong>Refuser</strong> demande un motif, transmis au fournisseur par la plateforme.</>,
+      <>Formats lus : Factur-X / CII et UBL 2.1. Une facture en devise étrangère est convertie en euros avec le taux qu&apos;elle fournit, sinon avec celui que vous indiquez à l&apos;acceptation. Un <strong>avoir fournisseur</strong> accepté diminue la charge et la TVA déductible (écritures dans le journal, pièce « AVF-… ») et renvoie à la facture d&apos;origine quand elle est retrouvée.</>,
       <>Sur une facture émise à un client professionnel français, le bloc « Facture électronique » permet de la <strong>transmettre</strong> par la plateforme, puis d&apos;en suivre le statut : déposée, reçue, mise à disposition, approuvée ou refusée, encaissée.</>,
       <>Les statuts sont actualisés chaque jour automatiquement (bouton « Actualiser le statut » pour le faire tout de suite) ; l&apos;encaissement est déclaré dès que la facture est soldée.</>,
     ],
     aSavoir: [
       <>Une facture ne peut être transmise qu&apos;une fois ; en cas de rejet par la plateforme, corrigez si besoin (avoir) et renvoyez-la.</>,
-      <>Les factures à des particuliers ou à des clients étrangers ne passent pas par la facture électronique : leurs données relèvent de l&apos;e-reporting.</>,
+      <>Les factures à des particuliers ou à des clients étrangers ne passent pas par la facture électronique : leurs données relèvent de l&apos;<L href="/e-reporting">e-reporting</L>.</>,
       <>L&apos;expert-comptable invité consulte les factures reçues et les statuts, sans pouvoir les traiter.</>,
     ],
     liens: [
       { href: "/factures-recues", libelle: "Factures reçues" },
       { href: "/parametres#facture-electronique", libelle: "Activer" },
+    ],
+  },
+  {
+    id: "e-reporting",
+    titre: "E-reporting (ventes aux particuliers, international, encaissements)",
+    resume: "Déclarer à l'administration, par la plateforme agréée, les opérations qui ne passent pas par une facture électronique entre entreprises françaises.",
+    etapes: [
+      <>La page <L href="/e-reporting">E-reporting</L> calcule pour chaque période : les <strong>données de transaction</strong> (ventes aux particuliers totalisées par jour et par taux, ventes à des clients étrangers et achats auprès de fournisseurs étrangers, facture par facture) et les <strong>données de paiement</strong> (encaissements des prestations de services vendues à des particuliers).</>,
+      <>La fréquence dépend de votre régime de TVA (décade, mois ou deux mois) ; un administrateur peut la modifier, choisir la date de début et activer la transmission automatique.</>,
+      <>Une fois la période terminée, « Transmettre » envoie la déclaration ; la tâche quotidienne le fait seule si la transmission automatique est activée. Le statut (déposée, acceptée, rejetée) est suivi chaque jour.</>,
+      <>Déclarez vos dépenses payées à un fournisseur étranger dans la section « Achats auprès de fournisseurs étrangers » (pays, numéro de TVA). Les factures reçues d&apos;un fournisseur identifié par un numéro de TVA étranger sont reprises automatiquement.</>,
+    ],
+    aSavoir: [
+      <>Une facture ou un encaissement saisi après la transmission est signalé sur la période (« Données modifiées ») : « Retransmettre » envoie une déclaration rectificative. Après un rejet, corrigez puis retransmettez.</>,
+      <>Les ventes à des professionnels français (avec SIREN) passent par la facture électronique, et leurs encaissements par le statut « encaissée » : elles ne figurent pas dans l&apos;e-reporting. Un client professionnel sans SIREN est traité comme un particulier : renseignez son SIREN.</>,
+      <>Les fréquences et délais appliqués sont ceux connus à ce jour : vérifiez-les auprès de votre plateforme agréée ou de votre expert-comptable.</>,
+    ],
+    liens: [
+      { href: "/e-reporting", libelle: "E-reporting" },
+      { href: "/parametres#facture-electronique", libelle: "Activer la facture électronique" },
     ],
   },
   {
