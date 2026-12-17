@@ -2,6 +2,7 @@ import { ChoixClient } from "@/components/ChoixClient";
 import { DocumentContexte } from "@/components/DocumentContexte";
 import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { ChampTexteDocument, ConditionsPaiementDocument, type TextesInitiaux } from "@/components/TextesDocument";
 import type { Client, EtatAction, Facture } from "@/lib/types";
 
 type Props = {
@@ -11,9 +12,21 @@ type Props = {
   articles: Article[];
   clientPreselectionne?: string;
   facture?: Facture;
+  /** Textes et conditions par défaut de l'entreprise (nouvelle facture). */
+  defauts?: TextesInitiaux;
 };
 
-export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne }: Props) {
+export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne, defauts }: Props) {
+  const textes: TextesInitiaux = facture
+    ? {
+        texte_intro: facture.texte_intro ?? "",
+        texte_conclusion: facture.texte_conclusion ?? "",
+        escompte_taux: Number(facture.escompte_taux ?? 0),
+        escompte_jours: Number(facture.escompte_jours ?? 0),
+        mode_reglement: facture.mode_reglement ?? "",
+      }
+    : defauts ?? { texte_intro: "", texte_conclusion: "" };
+  const avoir = facture?.type === "avoir";
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={facture ? "Enregistrer le brouillon" : "Créer le brouillon"}>
       <DocumentContexte initiales={facture?.lignes ?? []} franchise={franchise}>
@@ -40,11 +53,14 @@ export function FormFacture({ action, clients, franchise, facture, articles, cli
         <label className="etiquette" htmlFor="objet">Objet</label>
         <input id="objet" name="objet" defaultValue={facture?.objet ?? ""} className="champ" />
       </div>
+      <ChampTexteDocument nom="texte_intro" label="Introduction" valeur={textes.texte_intro} aide="Imprimée avant le détail (texte par défaut réglé dans Paramètres)." />
       <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Notes</label>
         <textarea id="notes" name="notes" rows={2} defaultValue={facture?.notes ?? ""} className="champ" />
       </div>
+      <ChampTexteDocument nom="texte_conclusion" label="Conclusion" valeur={textes.texte_conclusion} aide="Imprimée après les totaux. Les mentions légales obligatoires s'ajoutent toujours en pied de page." />
+      {!avoir && <ConditionsPaiementDocument valeurs={textes} />}
       </DocumentContexte>
     </FormulaireAction>
   );

@@ -40,7 +40,6 @@ export async function enregistrerSociete(_: EtatAction, fd: FormData): Promise<E
       taux_penalites: texte(fd, "taux_penalites") || "3 fois le taux d'intérêt légal",
       prefixe_devis: texte(fd, "prefixe_devis").toUpperCase() || "DE",
       prefixe_facture: texte(fd, "prefixe_facture").toUpperCase() || "FA",
-      mentions_libres: texte(fd, "mentions_libres", 2000),
       regime_fiscal: texte(fd, "regime_fiscal") === "ir" ? "ir" : "is",
       code_ape: texte(fd, "code_ape"),
     }).eq("id", entreprise.id);

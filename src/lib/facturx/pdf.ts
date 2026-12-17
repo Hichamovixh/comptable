@@ -7,6 +7,7 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import { contenuEpc } from "../epc";
 import { dateFr, eur } from "../format";
+import { ajusterLogo, couleurOu, entetePng, logoCompatiblePdfA } from "../identite";
 import { matriceQr } from "../qr";
 import type { Client, Entreprise, Facture } from "../types";
 
@@ -18,6 +19,10 @@ export type EntreePdf = {
   mentions: string[];
   xml: string;
   dossierPolices?: string;
+  /** Logo PNG préparé à l'envoi (sans transparence) : ignoré s'il n'est pas compatible PDF/A. */
+  logo?: Buffer | null;
+  /** Couleur d'accent validée (contraste suffisant sur blanc), sinon noir. */
+  couleur?: string | null;
 };
 
 const NIVEAU_XMP = "EN 16931";
@@ -54,6 +59,9 @@ function xmpFacturX(): string {
 const nb = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(n);
 /** Les espaces insécables fines d'Intl ne sont pas toutes dans la police : on les normalise. */
 const txt = (s: string) => s.replace(/[  ]/g, " ");
+/** Texte libre saisi (introduction, conclusion) : sans pictogrammes ni caractères hors du plan de base, absents des polices
+ *  (un glyphe manquant rendrait le PDF non conforme PDF/A). */
+const libre = (s: string) => txt(s.trim()).replace(/[\u{2600}-\u{27BF}\u{FE0F}\u{200D}]|[\u{10000}-\u{10FFFF}]/gu, "");
 
 export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
   const { facture: f, emetteur: e, client: c } = p;
@@ -110,15 +118,24 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
   const L = doc.page.width - 2 * G;
   const NOIR = "#111111";
   const GRIS = "#555555";
+  const ACCENT = couleurOu(p.couleur, NOIR);
 
-  // En-tête
-  doc.fillColor(NOIR).font("B").fontSize(14).text(e.raison_sociale, G, G, { width: L / 2 });
+  // En-tête : logo (proportions conservées, 170 × 60 pt au plus) puis coordonnées de l'émetteur
+  let yEmetteur = G;
+  const logo = p.logo && logoCompatiblePdfA(p.logo) ? p.logo : null;
+  const dimLogo = logo ? entetePng(logo) : null;
+  if (logo && dimLogo) {
+    const t = ajusterLogo(dimLogo.largeur, dimLogo.hauteur, 170, 60);
+    doc.image(logo, G, G, { width: t.largeur, height: t.hauteur });
+    yEmetteur = G + t.hauteur + 8;
+  }
+  doc.fillColor(NOIR).font("B").fontSize(14).text(e.raison_sociale, G, yEmetteur, { width: L / 2 });
   doc.font("R").fontSize(9).fillColor(GRIS);
   for (const l of [e.adresse, `${e.code_postal} ${e.ville}`.trim(), e.email, e.telephone]) if (l) doc.text(l, { width: L / 2 });
   const yGauche = doc.y;
 
-  doc.fillColor(NOIR).font("B").fontSize(f.est_acompte ? 16 : 20).text(nomDoc.toUpperCase(), G + L / 2, G, { width: L / 2, align: "right" });
-  doc.font("B").fontSize(10).text(`N° ${f.numero}`, { width: L / 2, align: "right" });
+  doc.fillColor(ACCENT).font("B").fontSize(f.est_acompte ? 16 : 20).text(nomDoc.toUpperCase(), G + L / 2, G, { width: L / 2, align: "right" });
+  doc.fillColor(NOIR).font("B").fontSize(10).text(`N° ${f.numero}`, { width: L / 2, align: "right" });
   doc.font("R").fontSize(9).text(`Date : ${dateFr(f.date_emission)}`, { width: L / 2, align: "right" });
   for (const [k, v] of p.infos) doc.text(txt(`${k} : ${v}`), { width: L / 2, align: "right" });
   let y = Math.max(yGauche, doc.y) + 16;
@@ -143,6 +160,10 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
     doc.font("B").fontSize(9.5).text("Objet : ", G, y, { continued: true }).font("R").text(f.objet, { width: L });
     y = doc.y + 8;
   }
+  if (f.texte_intro?.trim()) {
+    doc.font("R").fontSize(9.5).fillColor(NOIR).text(libre(f.texte_intro), G, y, { width: L });
+    y = doc.y + 8;
+  }
 
   // Tableau des lignes
   const cols = franchise
@@ -158,7 +179,7 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
       x += col.w;
     });
     y += 13;
-    doc.moveTo(G, y).lineTo(G + L, y).strokeColor(NOIR).lineWidth(1).stroke();
+    doc.moveTo(G, y).lineTo(G + L, y).strokeColor(ACCENT).lineWidth(1).stroke();
     y += 5;
   };
   entete();
@@ -205,10 +226,10 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
   const xT = G + L - 240;
   for (const [k, v, gras] of totaux) {
     if (gras) {
-      doc.moveTo(xT, y - 2).lineTo(G + L, y - 2).strokeColor(NOIR).lineWidth(1).stroke();
+      doc.moveTo(xT, y - 2).lineTo(G + L, y - 2).strokeColor(ACCENT).lineWidth(1).stroke();
       y += 2;
     }
-    doc.font(gras ? "B" : "R").fontSize(gras ? 11 : 9.5).fillColor(NOIR);
+    doc.font(gras ? "B" : "R").fontSize(gras ? 11 : 9.5).fillColor(gras ? ACCENT : NOIR);
     doc.text(txt(k), xT, y, { width: 150 });
     doc.text(txt(v), xT + 150, y, { width: 90, align: "right" });
     y += gras ? 17 : 14;
@@ -237,6 +258,10 @@ export function genererPdfFacturX(p: EntreePdf): Promise<Buffer> {
 
   if (f.notes) {
     doc.font("R").fontSize(9).fillColor(NOIR).text(f.notes, G, y + 10, { width: L });
+    y = doc.y;
+  }
+  if (f.texte_conclusion?.trim()) {
+    doc.font("R").fontSize(9).fillColor(NOIR).text(libre(f.texte_conclusion), G, y + 10, { width: L });
     y = doc.y;
   }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
 import { enregistrerSociete } from "./actions";
+import { SectionDocuments } from "./SectionDocuments";
 import { SectionFactureElectronique } from "./SectionFactureElectronique";
 
 function Champ(props: { nom: string; label: string; valeur?: string | number; type?: string; requis?: boolean; aide?: string }) {
@@ -71,10 +72,6 @@ export default async function PageParametres() {
           <Champ nom="prefixe_devis" label="Préfixe devis" valeur={s.prefixe_devis ?? "DE"} />
           <Champ nom="prefixe_facture" label="Préfixe factures" valeur={s.prefixe_facture ?? "FA"} aide="Ne plus changer après la 1re facture de l'année." />
         </div>
-        <div className="mt-3">
-          <label className="etiquette" htmlFor="mentions_libres">Mentions libres (pied de document)</label>
-          <textarea id="mentions_libres" name="mentions_libres" rows={2} defaultValue={s.mentions_libres ?? ""} className="champ" />
-        </div>
     </>
   );
 
@@ -94,6 +91,7 @@ export default async function PageParametres() {
         // Lecture seule : champs désactivés, pas de bouton Enregistrer
         <fieldset disabled className="carte">{champs}</fieldset>
       )}
+      <SectionDocuments supabase={supabase} entrepriseId={s.id} mentionsLibres={s.mentions_libres ?? ""} estAdmin={estAdmin} />
       <SectionFactureElectronique supabase={supabase} entrepriseId={s.id} siren={s.siren} estAdmin={estAdmin} />
     </div>
   );

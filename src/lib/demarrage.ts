@@ -27,6 +27,8 @@ export type CompteursDemarrage = {
   reprise_balance: boolean;
   /** Écritures datées avant le début de l'exercice en cours (historique déjà présent dans l'application). */
   historique: boolean;
+  /** Logo envoyé dans Paramètres (table identite_documents). */
+  logo?: boolean;
 };
 
 export type EtapeDemarrage = {
@@ -77,6 +79,16 @@ export function etapesDemarrage(e: EntrepriseDemarrage, c: CompteursDemarrage): 
       fait: Boolean(e.iban.trim()),
       facultative: false,
       liens: [{ href: "/parametres#iban", libelle: "Saisir l'IBAN" }],
+    },
+    {
+      cle: "logo",
+      titre: "Ajouter votre logo",
+      detail: c.logo
+        ? "Votre logo figure sur vos devis, factures, liens clients et emails."
+        : "Devis et factures à l'image de votre entreprise : logo, couleur et textes d'accompagnement.",
+      fait: Boolean(c.logo),
+      facultative: true,
+      liens: [{ href: "/parametres#documents", libelle: "Envoyer le logo" }],
     },
     {
       cle: "clients",

@@ -1,4 +1,5 @@
 import { ajouterJours, dateFr, prestationFr } from "./format";
+import { MENTION_SANS_ESCOMPTE, conditionsPaiement, mentionEscompte } from "./identite";
 import { mentionRegime } from "./tva-internationale";
 import type { Client, Devis, Entreprise, Facture } from "./types";
 
@@ -9,7 +10,7 @@ export const LIBELLE_NATURE: Record<string, string> = {
 };
 
 export const MENTION_FRANCHISE = "TVA non applicable, art. 293 B du CGI.";
-export const MENTION_ESCOMPTE = "Pas d'escompte pour paiement anticipé.";
+export const MENTION_ESCOMPTE = MENTION_SANS_ESCOMPTE;
 export const MENTION_INDEMNITE =
   "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (art. L441-10 et D441-5 du Code de commerce).";
 
@@ -45,7 +46,8 @@ export function mentionsFacture(
   if (emetteur.regime_tva === "franchise") mentions.push(MENTION_FRANCHISE);
   else if (emetteur.tva_sur_debits) mentions.push("Option pour le paiement de la TVA d'après les débits.");
   mentions.push(
-    avoir ? MENTION_ESCOMPTE : `Paiement à ${emetteur.delai_paiement_jours} jours. ${MENTION_ESCOMPTE}`,
+    // Conditions de règlement et escompte figés dans la facture : la mention d'escompte est toujours présente
+    avoir ? MENTION_ESCOMPTE : `${conditionsPaiement(emetteur.delai_paiement_jours, f.mode_reglement)}. ${mentionEscompte(f.escompte_taux, f.escompte_jours)}`,
     mentionPenalites(emetteur),
   );
   if (client.est_professionnel) mentions.push(MENTION_INDEMNITE);

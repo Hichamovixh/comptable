@@ -7,6 +7,7 @@ import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
 import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
 import { nomFichierFacture } from "@/lib/facturx/chemin";
 import { ajouterJours } from "@/lib/format";
+import { habillageEmail } from "@/lib/identite-serveur";
 import { origine } from "@/lib/origine";
 import { consommerUsage } from "@/lib/usage";
 import type { Client, EtatAction } from "@/lib/types";
@@ -105,6 +106,7 @@ export async function envoyerDirect(type: "devis" | "facture", id: string, jeton
       repondreA: entreprise.email || email,
       nomExpediteur: entreprise.raison_sociale,
       pieces,
+      habillage: await habillageEmail(supabase, entreprise.id, jeton, await origine()),
     });
     await supabase.rpc("noter_envoi", { p_jeton: jeton, p_destinataire: a });
     return { ok: `Envoyé à ${a}` };

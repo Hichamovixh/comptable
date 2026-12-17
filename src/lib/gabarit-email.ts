@@ -3,6 +3,7 @@
  * avec en-tête (entreprise expéditrice) et pied (service utilisé, éditeur), plus le même pied en texte brut.
  * Le contenu rédigé (devis, facture, relance) n'est pas modifié.
  */
+import { couleurOu } from "./identite";
 import { MARQUE, estACompleter } from "./marque";
 
 export type EmailHabille = { texte: string; html: string };
@@ -35,8 +36,22 @@ function paragraphes(texte: string): string {
     .join("");
 }
 
-export function habillerEmail(p: { texte: string; nomExpediteur?: string; repondreA?: string; site?: string }): EmailHabille {
+/** Logo (adresse absolue servie par le site après validation du jeton du document) et couleur d'accent de l'expéditeur. */
+export type HabillageEmail = { logoUrl?: string | null; couleur?: string | null };
+
+export function habillerEmail(p: {
+  texte: string;
+  nomExpediteur?: string;
+  repondreA?: string;
+  site?: string;
+  habillage?: HabillageEmail;
+}): EmailHabille {
   const expediteur = p.nomExpediteur?.trim() || MARQUE.nom;
+  const accent = couleurOu(p.habillage?.couleur, "#1f5eff");
+  const logoUrl = p.habillage?.logoUrl && /^https?:\/\/[^\s"'<>]+$/.test(p.habillage.logoUrl) ? p.habillage.logoUrl : null;
+  const logo = logoUrl
+    ? `<img src="${echapper(logoUrl)}" alt="${echapper(expediteur)}" height="48" style="display:block;height:48px;max-width:220px;width:auto;border:0;margin:0 0 8px">`
+    : "";
   const site = p.site?.replace(/\/+$/, "");
   const editeur = MARQUE.editeur.raisonSociale;
 
@@ -65,7 +80,7 @@ export function habillerEmail(p: { texte: string; nomExpediteur?: string; repond
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f9">
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #dfe3e8;border-radius:8px">
-<tr><td style="padding:20px 28px;border-bottom:3px solid #1f5eff;font-size:18px;font-weight:600;color:#16181d">${echapper(expediteur)}</td></tr>
+<tr><td style="padding:20px 28px;border-bottom:3px solid ${accent};font-size:18px;font-weight:600;color:#16181d">${logo}${echapper(expediteur)}</td></tr>
 <tr><td style="padding:24px 28px 10px;font-size:15px;line-height:1.6;color:#16181d">${paragraphes(p.texte)}</td></tr>
 <tr><td style="padding:16px 28px 22px;border-top:1px solid #dfe3e8;font-size:12px;line-height:1.5;color:#5d6470">${piedHtml.join("<br>")}</td></tr>
 </table>

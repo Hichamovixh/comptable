@@ -1,0 +1,5 @@
+ligne 26: ERROR:  new row violates row-level security policy for table "objects"
+ligne 28: ERROR:  new row violates row-level security policy for table "objects"
+ligne 30: ERROR:  new row violates row-level security policy for table "objects"
+ligne 36: ERROR:  new row violates row-level security policy for table "objects"
+ligne 54: ERROR:  permission denied for schema storage

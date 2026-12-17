@@ -3,6 +3,7 @@
  * Module pur (sans dépendance serveur) : testable hors Next.js.
  */
 import { categorieRegime, type RegimeClient } from "../tva-internationale";
+import { conditionsPaiement, mentionEscompte } from "../identite";
 import { MENTION_ESCOMPTE, MENTION_FRANCHISE, MENTION_INDEMNITE, mentionPenalites } from "../mentions";
 import type { Client, Entreprise, Facture, Ligne } from "../types";
 
@@ -169,7 +170,7 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
   // BR-FR-05 : PMD, AAB et PMT obligatoires sur toute facture, avoirs compris
   const notes: [string, string][] = [
     ["PMD", mentionPenalites(e)],
-    ["AAB", MENTION_ESCOMPTE],
+    ["AAB", avoir ? MENTION_ESCOMPTE : mentionEscompte(f.escompte_taux, f.escompte_jours)],
     ["PMT", c.est_professionnel ? MENTION_INDEMNITE : "Indemnité forfaitaire pour frais de recouvrement : non applicable (client non professionnel)."],
   ];
   if (f.objet) notes.push(["AAI", f.objet]);
@@ -180,7 +181,7 @@ export function genererCII({ facture: f, emetteur: e, client: c, origine, dejaPa
     : ""; // BG-16 facultatif ; un virement (30/58) sans compte est rejeté (CII-SR-470)
 
   const conditions = !avoir
-    ? `<ram:SpecifiedTradePaymentTerms><ram:Description>${echap(`Paiement à ${e.delai_paiement_jours} jours`)}</ram:Description>${
+    ? `<ram:SpecifiedTradePaymentTerms><ram:Description>${echap(conditionsPaiement(e.delai_paiement_jours, f.mode_reglement))}</ram:Description>${
         f.date_echeance ? `<ram:DueDateDateTime><udt:DateTimeString format="102">${date102(f.date_echeance)}</udt:DateTimeString></ram:DueDateDateTime>` : ""
       }</ram:SpecifiedTradePaymentTerms>`
     : "";

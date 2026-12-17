@@ -1,0 +1,11 @@
+ligne 31: ERROR:  new row for relation "identite_documents" violates check constraint "identite_documents_couleur_accent_check"
+ligne 33: ERROR:  new row for relation "identite_documents" violates check constraint "identite_documents_couleur_accent_check"
+ligne 35: ERROR:  new row for relation "identite_documents" violates check constraint "identite_escompte_delai"
+ligne 37: ERROR:  new row for relation "identite_documents" violates check constraint "identite_documents_escompte_taux_check"
+ligne 39: ERROR:  new row for relation "identite_documents" violates check constraint "identite_documents_mode_reglement_check"
+ligne 41: ERROR:  new row for relation "identite_documents" violates check constraint "identite_logo_chemin"
+ligne 43: ERROR:  new row for relation "identite_documents" violates check constraint "identite_logo_chemin"
+ligne 45: ERROR:  new row for relation "identite_documents" violates check constraint "identite_logo_complet"
+ligne 50: ERROR:  new row for relation "identite_documents" violates check constraint "identite_documents_intro_devis_check"
+ligne 52: ERROR:  new row violates row-level security policy for table "identite_documents"
+ligne 72: ERROR:  permission denied for table identite_documents

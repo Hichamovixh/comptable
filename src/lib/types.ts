@@ -85,6 +85,9 @@ export type Devis = Totaux & {
   statut: StatutDevis;
   notes: string;
   facture_id: string | null;
+  /** Textes d'introduction et de conclusion (repris des réglages de l'entreprise à la création). */
+  texte_intro?: string;
+  texte_conclusion?: string;
 };
 
 export type Nature = "services" | "biens" | "mixte";
@@ -110,6 +113,12 @@ export type Facture = Totaux & {
   facturx_path?: string | null;
   client_snapshot: Client | null;
   societe_snapshot: Entreprise | null;
+  /** Textes et conditions de paiement figés dans la facture (repris des réglages de l'entreprise à la création). */
+  texte_intro?: string;
+  texte_conclusion?: string;
+  escompte_taux?: number;
+  escompte_jours?: number;
+  mode_reglement?: string;
 };
 
 export type Paiement = {

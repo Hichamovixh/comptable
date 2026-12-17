@@ -1,0 +1,6 @@
+ligne 33: ERROR:  new row for relation "factures" violates check constraint "factures_escompte_delai"
+ligne 35: ERROR:  new row for relation "factures" violates check constraint "factures_mode_reglement_check"
+ligne 44: ERROR:  Facture FA-2026-0001 émise : modification interdite, faites un avoir
+ligne 45: ERROR:  Facture FA-2026-0001 émise : modification interdite, faites un avoir
+ligne 59: ERROR:  Devis DE-2026-0002 accepté en ligne par le client : contenu figé (dupliquez-le pour une nouvelle version)
+ligne 64: ERROR:  new row for relation "devis" violates check constraint "devis_texte_intro_check"

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lireIdentite, lireLogo } from "@/lib/identite-serveur";
 import { mentionsFacture, partiesFacture } from "@/lib/mentions";
 import { cleSecreteConfiguree, supabaseAdmin } from "@/lib/supabase/admin";
 import type { Client, Entreprise, Facture } from "@/lib/types";
@@ -19,11 +20,17 @@ export function xmlFacture(f: FactureArchivable, entreprise: Entreprise, clientC
   return genererCII({ facture: f, emetteur, client, origine: f.origine });
 }
 
-async function genererPdf(f: FactureArchivable, entreprise: Entreprise, clientCourant: Client): Promise<Buffer> {
+/** Client qui a lu la facture : session de l'utilisateur (RLS) ou client serveur. */
+type Lecteur = Pick<SupabaseClient, "storage" | "from">;
+
+async function genererPdf(lecteur: Lecteur, f: FactureArchivable, entreprise: Entreprise, clientCourant: Client): Promise<Buffer> {
   const { emetteur, client } = partiesFacture(f, entreprise, clientCourant);
   const xml = genererCII({ facture: f, emetteur, client, origine: f.origine });
   const { infos, mentions } = mentionsFacture(f, emetteur, client, f.origine);
-  return genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml });
+  // Habillage (logo, couleur) de l'entreprise au moment de la génération : l'exemplaire archivé le conserve
+  const identite = await lireIdentite(lecteur, f.entreprise_id);
+  const logo = await lireLogo(lecteur, identite.logo_chemin);
+  return genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml, logo, couleur: identite.couleur_accent });
 }
 
 async function telecharger(lecteur: Pick<SupabaseClient, "storage">, chemin: string): Promise<Buffer | null> {
@@ -43,7 +50,7 @@ async function telecharger(lecteur: Pick<SupabaseClient, "storage">, chemin: str
  * 3. Sans SUPABASE_SECRET_KEY (installation de test) : PDF généré à la volée, sans archive.
  */
 export async function exemplaireFacturX(
-  lecteur: Pick<SupabaseClient, "storage">,
+  lecteur: Lecteur,
   f: FactureArchivable,
   entreprise: Entreprise,
   client: Client,
@@ -55,10 +62,10 @@ export async function exemplaireFacturX(
     if (archive) return archive;
     // Fichier archivé illisible : on régénère le même contenu (données figées), sans le réenregistrer.
     console.error(`Archive Factur-X illisible : ${f.facturx_path}`);
-    return genererPdf(f, entreprise, client);
+    return genererPdf(lecteur, f, entreprise, client);
   }
 
-  const pdf = await genererPdf(f, entreprise, client);
+  const pdf = await genererPdf(lecteur, f, entreprise, client);
   if (!cleSecreteConfiguree()) return pdf;
 
   try {

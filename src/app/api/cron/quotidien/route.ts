@@ -6,6 +6,7 @@ import { corpsEnvoi, sujetEnvoi } from "@/lib/envoi";
 import { exemplaireFacturX, type FactureArchivable } from "@/lib/facturx/archive";
 import { nomFichierFacture } from "@/lib/facturx/chemin";
 import { aujourdhui } from "@/lib/format";
+import { habillageEmail } from "@/lib/identite-serveur";
 import { partiesFacture } from "@/lib/mentions";
 import { configurationPA } from "@/lib/pa";
 import { synchroniserPA, type BilanSynchronisation } from "@/lib/pa/transmission";
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest) {
           repondreA: emetteur.email || undefined,
           nomExpediteur: emetteur.raison_sociale,
           pieces: [{ nom: nomFichierFacture(String(f.numero), "pdf"), contenu: pdf, type: "application/pdf" }],
+          habillage: await habillageEmail(admin, f.entreprise_id, typeof jeton === "string" ? jeton : null, base),
         });
         await admin.rpc("_noter_envoi_auto", { p_jeton: jeton, p_destinataire: destinataire });
         bilan.factures_envoyees++;
@@ -133,6 +135,7 @@ export async function GET(request: NextRequest) {
           texte: texteRelance(r.niveau, infos),
           repondreA: e.email || undefined,
           nomExpediteur: e.raison_sociale,
+          habillage: await habillageEmail(admin, r.entreprise_id, typeof jeton === "string" ? jeton : null, base),
         });
         await admin.rpc("_enregistrer_relance_auto", { p_facture: r.facture_id, p_niveau: r.niveau, p_destinataire: r.email });
         bilan.relances_envoyees++;

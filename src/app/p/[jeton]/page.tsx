@@ -4,7 +4,9 @@ import { DocumentImprimable } from "@/components/DocumentImprimable";
 import { ajouterJours, aujourdhui, dateFr, eur } from "@/lib/format";
 import { MARQUE } from "@/lib/marque";
 import { mentionsDevis, mentionsFacture } from "@/lib/mentions";
+import { habillagePublic } from "@/lib/identite-serveur";
 import { lireDocumentPublic } from "@/lib/public";
+import { createClient } from "@/lib/supabase/server";
 import { repondreDevis } from "./actions";
 import { ReponseDevis } from "./ReponseDevis";
 
@@ -15,6 +17,8 @@ export default async function DocumentPartage(props: PageProps<"/p/[jeton]">) {
   const doc = await lireDocumentPublic(jeton, true);
   if (!doc) notFound();
   const { entreprise: e, client: c } = doc;
+  // Strict nécessaire à l'habillage (couleur, présence du logo) ; le logo est servi par /p/[jeton]/logo
+  const habillage = await habillagePublic(await createClient(), jeton);
 
   if (doc.type === "devis") {
     const d = doc.document;
@@ -49,6 +53,9 @@ export default async function DocumentPartage(props: PageProps<"/p/[jeton]">) {
           total_tva={d.total_tva}
           total_ttc={d.total_ttc}
           notes={d.notes}
+          intro={d.texte_intro}
+          conclusion={d.texte_conclusion}
+          habillage={habillage}
           mentions={mentionsDevis(d, e)}
           signature={!repondu}
         />
@@ -85,6 +92,9 @@ export default async function DocumentPartage(props: PageProps<"/p/[jeton]">) {
         total_tva={f.total_tva}
         total_ttc={f.total_ttc}
         notes={f.notes}
+        intro={f.texte_intro}
+        conclusion={f.texte_conclusion}
+        habillage={habillage}
         mentions={mentions}
         referenceVirement={!avoir && f.numero ? f.numero : undefined}
       />

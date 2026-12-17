@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { genererCII } from "@/lib/facturx/cii";
 import { genererPdfFacturX } from "@/lib/facturx/pdf";
+import { habillagePublic, logoPublic } from "@/lib/identite-serveur";
 import { mentionsFacture } from "@/lib/mentions";
 import { lireDocumentPublic } from "@/lib/public";
 import { cleSecreteConfiguree, supabaseAdmin } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -43,7 +45,8 @@ export async function GET(_: Request, ctx: RouteContext<"/p/[jeton]/pdf">) {
     const client = f.client_snapshot ?? doc.client;
     const xml = genererCII({ facture: f, emetteur, client, origine: doc.origine });
     const { infos, mentions } = mentionsFacture(f, emetteur, client, doc.origine);
-    pdf = await genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml });
+    const [habillage, logo] = await Promise.all([createClient().then((s) => habillagePublic(s, jeton)), logoPublic(jeton)]);
+    pdf = await genererPdfFacturX({ facture: f, emetteur, client, infos, mentions, xml, logo, couleur: habillage.couleur });
   }
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

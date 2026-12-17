@@ -18,6 +18,8 @@ function donneesDevis(fd: FormData) {
     validite_jours: Math.round(nombre(fd, "validite_jours")),
     objet: texte(fd, "objet"),
     notes: texte(fd, "notes", 2000),
+    texte_intro: texte(fd, "texte_intro", 2000),
+    texte_conclusion: texte(fd, "texte_conclusion", 2000),
     statut,
     lignes: parserLignes(fd.get("lignes")),
   };
@@ -86,7 +88,7 @@ export async function dupliquerDevis(id: string): Promise<EtatAction> {
     const { supabase, entreprise } = await contexteEcriture();
     const { data: d, error: e1 } = await supabase
       .from("devis")
-      .select("client_id, objet, lignes, notes, validite_jours")
+      .select("client_id, objet, lignes, notes, validite_jours, texte_intro, texte_conclusion")
       .eq("id", id)
       .eq("entreprise_id", entreprise.id)
       .single();

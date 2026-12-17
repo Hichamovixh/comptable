@@ -1,0 +1,2 @@
+ligne 22: ERROR:  permission denied for function _logo_document_public
+ligne 44: ERROR:  permission denied for function _logo_document_public
