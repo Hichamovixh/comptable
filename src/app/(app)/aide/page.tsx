@@ -234,6 +234,28 @@ const GUIDES: Guide[] = [
     liens: [{ href: "/tva", libelle: "Ouvrir TVA" }],
   },
   {
+    id: "declarations",
+    titre: "Préparer ses déclarations fiscales (CA3, CA12, 2033, 2065, IS)",
+    resume: "Chaque case calculée depuis votre comptabilité, avec le détail des comptes, des contrôles et un export : il ne reste qu'à recopier.",
+    etapes: [
+      <>Ouvrez <L href="/declarations/tva">Déclarations › TVA</L> : CA3 mensuelle ou trimestrielle (réel normal) ou CA12 annuelle (réel simplifié, CA12E sur l&apos;exercice). Ventes par taux, opérations intracommunautaires et export (selon le régime du client), TVA déductible sur immobilisations et sur autres biens et services, crédit reporté de la déclaration précédente et, pour la CA12, acomptes de juillet et décembre (saisis ou estimés).</>,
+      <>Lisez les <strong>contrôles</strong> : TVA collectée comparée aux comptes 4457, TVA déductible aux comptes 4456, bases × taux, opérations hors France à 0 %. Une erreur bloque la liquidation ; une information explique un écart normal (TVA sur encaissements, dépense payée plus tard).</>,
+      <>Cliquez sur <strong>Liquider la TVA</strong> une fois la période terminée : l&apos;écriture d&apos;OD (445710 / 445660 / 445670) est passée et la période de TVA est <strong>verrouillée</strong> (encaissements, dépenses avec TVA et émissions datés de la période refusés). Un administrateur peut annuler la dernière liquidation. Payez ensuite depuis Banque (« Paiement de TVA »).</>,
+      <>Après la clôture, ouvrez <L href="/declarations/liasse">Déclarations › Liasse</L> : 2033-A (bilan), 2033-B (compte de résultat et résultat fiscal), 2033-C (immobilisations et amortissements), 2033-D (provisions et déficits) et récapitulatif 2065. L&apos;IS comptabilisé et les amendes (6712) sont réintégrés automatiquement ; saisissez les autres réintégrations et déductions, les déficits antérieurs et les crédits d&apos;impôt : ils sont mémorisés pour l&apos;exercice.</>,
+      <><L href="/declarations/is">Déclarations › Acomptes d&apos;IS</L> calcule les quatre acomptes (si l&apos;IS de l&apos;exercice précédent dépasse 3 000 €), le solde (relevé 2572) et le calendrier, y compris pour un exercice décalé.</>,
+      <>Chaque déclaration s&apos;imprime (ou s&apos;enregistre en PDF) et s&apos;exporte en CSV avec, pour chaque case, les comptes et les pièces d&apos;origine.</>,
+    ],
+    aSavoir: [
+      <>Les numéros de lignes et de cases sont indicatifs (établis pour le millésime 2026) : vérifiez-les sur le formulaire du millésime en cours. Les montants se déclarent à l&apos;euro (colonne « À déclarer »).</>,
+      <>Rien n&apos;est déposé par l&apos;application (pas d&apos;EDI) : la télédéclaration se fait dans votre espace professionnel impots.gouv.fr ou par votre expert-comptable, qui peut consulter ces écrans en lecture seule.</>,
+      <>Non gérés : autoliquidation des achats auprès de fournisseurs étrangers, ventes à distance (OSS), remboursement de crédit de TVA, taxes assimilées, liasse 2050 (réel normal), plus-values de cession.</>,
+    ],
+    liens: [
+      { href: "/declarations", libelle: "Ouvrir Déclarations" },
+      { href: "/declarations/liasse", libelle: "Liasse 2033" },
+    ],
+  },
+  {
     id: "trajets",
     titre: "Indemnités kilométriques",
     resume: "Vous utilisez votre véhicule personnel pour l'entreprise : faites-vous rembourser au barème fiscal.",

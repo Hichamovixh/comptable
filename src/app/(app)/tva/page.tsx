@@ -67,7 +67,8 @@ export default async function PageTva(props: PageProps<"/tva">) {
       <p className="text-sm text-discret">
         {entreprise.tva_sur_debits ? "Option sur les débits : TVA exigible à la facturation." : "TVA exigible à l'encaissement (prestations de services)."}
         {" "}TVA déductible retenue à la date de paiement des dépenses. Montants à reporter sur votre déclaration (espace professionnel impots.gouv.fr).{" "}
-        <Link href="/aide#tva" className="text-accent hover:underline">Comment lire ce tableau ?</Link>
+        <Link href="/aide#tva" className="text-accent hover:underline">Comment lire ce tableau ?</Link>{" "}
+        <Link href="/declarations/tva" className="text-accent hover:underline">Préparer la déclaration case par case</Link>
       </p>
       <div className="carte overflow-x-auto">
         <table className="tableau">
