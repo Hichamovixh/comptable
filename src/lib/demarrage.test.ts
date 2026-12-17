@@ -42,14 +42,18 @@ test("mentions légales : société, entreprise individuelle, franchise", () => 
 
 test("étapes calculées depuis les données : nouvelle entreprise puis entreprise prête", () => {
   const debut = etapesDemarrage({ ...complete, iban: "", rcs_ville: "" }, rien);
-  assert.deepEqual(debut.map((e) => e.cle), ["parametres", "iban", "clients", "catalogue", "facture", "banque", "reprise", "expert"]);
+  assert.deepEqual(debut.map((e) => e.cle), ["parametres", "iban", "logo", "clients", "catalogue", "facture", "banque", "reprise", "expert"]);
   assert.equal(debut.find((e) => e.cle === "parametres")?.fait, false);
   assert.match(debut[0].detail, /ville du RCS/);
   assert.ok(debut.find((e) => e.cle === "clients")?.liens.some((l) => l.href === "/clients/import"));
-  assert.deepEqual(progression(debut), { faites: 0, total: 8, termine: false });
+  assert.deepEqual(progression(debut), { faites: 0, total: 9, termine: false });
 
   const pret = etapesDemarrage(complete, { ...rien, clients: 3, factures_emises: 1, operations_bancaires: 12 });
-  assert.deepEqual(progression(pret), { faites: 5, total: 8, termine: true });
+  assert.deepEqual(progression(pret), { faites: 5, total: 9, termine: true });
+  // Logo : étape facultative, faite dès qu'un logo est enregistré
+  assert.equal(debut.find((e) => e.cle === "logo")?.facultative, true);
+  assert.equal(etapesDemarrage(complete, { ...rien, logo: true }).find((e) => e.cle === "logo")?.fait, true);
+  assert.deepEqual(progression(etapesDemarrage(complete, { ...rien, clients: 3, factures_emises: 1, operations_bancaires: 12, logo: true })), { faites: 6, total: 9, termine: true });
   // Historique déjà présent sans reprise : l'étape de reprise disparaît
   const ancien = etapesDemarrage(complete, { ...rien, historique: true });
   assert.equal(ancien.some((e) => e.cle === "reprise"), false);

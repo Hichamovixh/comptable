@@ -334,6 +334,10 @@ const FAQ: { q: string; r: ReactNode }[] = [
     r: <>Non : la loi impose qu&apos;une facture émise reste intacte. Créez un avoir depuis la facture pour l&apos;annuler en tout ou partie, puis émettez une nouvelle facture si besoin.</>,
   },
   {
+    q: "Comment mettre mon logo et ma couleur sur mes devis et factures ?",
+    r: <>Dans <L href="/parametres#documents">Paramètres › Présentation des documents</L>, envoyez votre logo (PNG ou JPEG, 2 Mo maximum : il est vérifié puis converti sur fond blanc, sans métadonnées, pour rester conforme au format Factur-X), choisissez une couleur lisible et vos textes d&apos;introduction, de conclusion et conditions de paiement par défaut (escompte, mode de règlement). Ces textes sont repris à la création de chaque document et restent modifiables document par document ; les mentions légales obligatoires sont toujours imprimées. Une facture émise conserve son exemplaire Factur-X d&apos;origine.</>,
+  },
+  {
     q: "Mon client est un particulier : que changer ?",
     r: <>Lors de la création du client, cochez « Particulier (pas d&apos;entreprise) ». L&apos;indemnité forfaitaire de 40 € pour frais de recouvrement, réservée aux clients professionnels, n&apos;apparaît alors pas.</>,
   },

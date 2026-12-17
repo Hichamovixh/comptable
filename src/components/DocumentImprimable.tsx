@@ -1,6 +1,7 @@
 import { BoutonImprimer } from "@/components/BoutonImprimer";
 import { contenuEpc } from "@/lib/epc";
 import { dateFr, eur } from "@/lib/format";
+import { couleurOu, type Habillage } from "@/lib/identite";
 import { svgQr } from "@/lib/qr";
 import type { Client, Entreprise, Ligne, Ventilation } from "@/lib/types";
 
@@ -23,6 +24,11 @@ type Props = {
   filigrane?: string;
   /** Référence de virement (n° de facture) : affiche le QR code de paiement si l'IBAN est valide. */
   referenceVirement?: string;
+  /** Logo et couleur d'accent de l'entreprise (documents seulement, jamais l'interface de l'application). */
+  habillage?: Habillage;
+  /** Texte d'introduction (après l'objet) et de conclusion (après les totaux), propres au document. */
+  intro?: string;
+  conclusion?: string;
 };
 
 function nb(n: number): string {
@@ -32,6 +38,9 @@ function nb(n: number): string {
 export function DocumentImprimable(p: Props) {
   const e = p.emetteur;
   const franchise = e.regime_tva === "franchise";
+  // Couleur validée (contraste ≥ 4,5:1 sur blanc), sinon noir : titres, filets et total
+  const accent = couleurOu(p.habillage?.couleur, "#000000");
+  const logo = p.habillage?.logoUrl ?? null;
   return (
     <div className="mx-auto max-w-[210mm] bg-white p-4 text-[13px] leading-snug text-black sm:p-8 print:p-0">
       <div className="no-print mb-6 flex justify-end gap-2">
@@ -42,6 +51,11 @@ export function DocumentImprimable(p: Props) {
       )}
       <header className="flex justify-between gap-8">
         <div>
+          {logo && (
+            // Logo servi par une route serveur authentifiée ou validée par jeton (pas d'optimisation d'image)
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt={`Logo ${e.raison_sociale}`} className="mb-2 block h-auto max-h-16 w-auto max-w-[200px] object-contain" data-logo-document="" />
+          )}
           <p className="text-lg font-bold">{e.raison_sociale}</p>
           <p>{e.adresse}</p>
           <p>{e.code_postal} {e.ville}</p>
@@ -49,7 +63,7 @@ export function DocumentImprimable(p: Props) {
           {e.telephone && <p>{e.telephone}</p>}
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold uppercase tracking-wide">{p.titre}</p>
+          <p className="text-2xl font-bold uppercase tracking-wide" style={{ color: accent }}>{p.titre}</p>
           <p className="font-semibold">N° {p.numero}</p>
           <p>Date : {dateFr(p.date)}</p>
           {p.infos.map(([k, v]) => <p key={k}>{k} : {v}</p>)}
@@ -66,11 +80,12 @@ export function DocumentImprimable(p: Props) {
       </section>
 
       {p.objet && <p className="mt-6"><strong>Objet :</strong> {p.objet}</p>}
+      {p.intro?.trim() && <p className="mt-3 whitespace-pre-line">{p.intro.trim()}</p>}
 
       <div className="mt-4 overflow-x-auto print:overflow-visible">
       <table className="w-full min-w-[520px] border-collapse print:min-w-0">
         <thead>
-          <tr className="border-b-2 border-black text-left">
+          <tr className="border-b-2 text-left" style={{ borderBottomColor: accent }}>
             <th className="py-1">Désignation</th>
             <th className="py-1 text-right">Qté</th>
             <th className="py-1 text-right">PU HT</th>
@@ -97,7 +112,7 @@ export function DocumentImprimable(p: Props) {
         {!franchise && p.ventilation.filter((v) => v.taux > 0).map((v) => (
           <div key={v.taux} className="flex justify-between"><span>TVA {v.taux} % (base {eur(v.base_ht)})</span><span>{eur(v.tva)}</span></div>
         ))}
-        <div className="mt-1 flex justify-between border-t-2 border-black pt-1 text-base font-bold">
+        <div className="mt-1 flex justify-between border-t-2 pt-1 text-base font-bold" style={{ borderTopColor: accent, color: accent }}>
           <span>{franchise ? "Total" : "Total TTC"}</span><span>{eur(p.total_ttc)}</span>
         </div>
       </div>
@@ -119,6 +134,7 @@ export function DocumentImprimable(p: Props) {
       })()}
 
       {p.notes && <p className="mt-6 whitespace-pre-line">{p.notes}</p>}
+      {p.conclusion?.trim() && <p className="mt-4 whitespace-pre-line">{p.conclusion.trim()}</p>}
 
       {p.signature && (
         <div className="mt-8 ml-auto w-72 rounded border border-gray-300 p-3 text-sm">

@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { genererCII } from "../src/lib/facturx/cii";
 import { genererPdfFacturX } from "../src/lib/facturx/pdf";
+import { preparerLogo } from "../src/lib/logo";
 import { calculerTotaux } from "../src/lib/calc";
 import { mentionsFacture } from "../src/lib/mentions";
 import type { Client, Entreprise, Facture, Ligne } from "../src/lib/types";
@@ -41,7 +42,31 @@ function facture(lignes: Ligne[], extra: Partial<Facture> = {}): Facture {
   };
 }
 
-const cas: { nom: string; f: Facture; e: Entreprise; c: Client; origine?: { numero: string; date_emission: string }; paye?: number }[] = [
+type Cas = {
+  nom: string;
+  f: Facture;
+  e: Entreprise;
+  c: Client;
+  origine?: { numero: string; date_emission: string };
+  paye?: number;
+  /** Logo source (avant préparation par le serveur) et couleur d'accent. */
+  logo?: "png-transparent" | "jpeg";
+  couleur?: string;
+};
+
+/** Logos de test produits par sharp : PNG avec transparence (aplati à l'envoi) et JPEG photographique avec EXIF. */
+async function logoSource(type: "png-transparent" | "jpeg"): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const svg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><rect x="10" y="10" width="180" height="180" rx="40" fill="#1e3a8a" fill-opacity="0.8"/><circle cx="100" cy="100" r="50" fill="#f59e0b"/><text x="220" y="125" font-size="72" font-family="sans-serif" fill="#1e3a8a">HD</text></svg>`,
+  );
+  const base = sharp(svg);
+  return type === "jpeg"
+    ? base.flatten({ background: "#ffffff" }).jpeg({ quality: 85 }).withMetadata({ exif: { IFD0: { Copyright: "Test", Artist: "Logo E2E" } } }).toBuffer()
+    : base.png().toBuffer();
+}
+
+const cas: Cas[] = [
   {
     nom: "01-standard-multitaux",
     e: entreprise, c: client,
@@ -113,13 +138,51 @@ const cas: { nom: string; f: Facture; e: Entreprise; c: Client; origine?: { nume
     c: { ...client, nom: "Geneva Tech SA", siren: "", tva_intra: "", pays: "Suisse", code_postal: "1201", ville: "Genève", regime_tva: "hors_ue" },
     f: facture([{ designation: "Développement application", quantite: 5, unite: "j", prix_unitaire_ht: 600, taux_tva: 0 }], { numero: "FA-2026-0009" }),
   },
+  {
+    // Identité de l'entreprise : logo PNG transparent (aplati sur fond blanc), couleur, textes, escompte, mode de règlement
+    nom: "10-logo-couleur-textes",
+    e: { ...entreprise, mentions_libres: "Assurance responsabilité civile professionnelle : Exemple Assurances, contrat n° 12345." },
+    c: client,
+    logo: "png-transparent",
+    couleur: "#1e3a8a",
+    f: facture([
+      { designation: "Audit de la configuration Entra ID", quantite: 2, unite: "j", prix_unitaire_ht: 650, taux_tva: 20 },
+      { designation: "Ouvrage technique", quantite: 1, unite: "u", prix_unitaire_ht: 39.9, taux_tva: 5.5 },
+    ], {
+      numero: "FA-2026-0010",
+      texte_intro: "Suite à notre échange du 12 novembre, voici la facture de l'audit réalisé. ✅",
+      texte_conclusion: "Merci pour votre confiance.\nÀ bientôt !",
+      escompte_taux: 2,
+      escompte_jours: 8,
+      mode_reglement: "virement",
+    }),
+  },
+  {
+    nom: "11-logo-jpeg-multipage",
+    e: entreprise, c: client,
+    logo: "jpeg",
+    couleur: "#9f1239",
+    f: facture(
+      Array.from({ length: 40 }, (_, i): Ligne => ({
+        designation: `Prestation n°${i + 1} - accompagnement`, quantite: 1, unite: "h", prix_unitaire_ht: 80, taux_tva: 20,
+      })),
+      { numero: "FA-2026-0011", texte_intro: "Détail des prestations du mois.", texte_conclusion: "Conditions générales de vente disponibles sur demande.", mode_reglement: "cheque" },
+    ),
+  },
 ];
 
 (async () => {
   for (const x of cas) {
     const xml = genererCII({ facture: x.f, emetteur: x.e, client: x.c, origine: x.origine ?? null, dejaPaye: x.paye ?? 0 });
     const { infos, mentions } = mentionsFacture(x.f, x.e, x.c, x.origine ?? null);
-    const pdf = await genererPdfFacturX({ facture: x.f, emetteur: x.e, client: x.c, infos, mentions, xml });
+    const logo = x.logo ? (await preparerLogo(await logoSource(x.logo))).png : null;
+    const pdf = await genererPdfFacturX({ facture: x.f, emetteur: x.e, client: x.c, infos, mentions, xml, logo, couleur: x.couleur ?? null });
+    if (x.logo) {
+      // Le logo doit être embarqué comme image, sans masque de transparence (PDF/A-3b)
+      const brut = pdf.toString("latin1");
+      if (!/\/Subtype\s*\/Image/.test(brut)) throw new Error(`${x.nom} : logo absent du PDF`);
+      if (/\/SMask/.test(brut)) throw new Error(`${x.nom} : logo avec transparence (SMask) dans le PDF`);
+    }
     writeFileSync(path.join(sortie, `${x.nom}.xml`), xml);
     writeFileSync(path.join(sortie, `${x.nom}.pdf`), pdf);
     console.log(`${x.nom} : ${pdf.length} octets`);

@@ -4,6 +4,7 @@ import { executer } from "@/lib/action";
 import { contexteEcriture, texte } from "@/lib/auth";
 import { emailConfigure, envoyerEmail } from "@/lib/email";
 import { totalAvoirs, type AvoirLie } from "@/lib/factures";
+import { habillageEmail } from "@/lib/identite-serveur";
 import { origine } from "@/lib/origine";
 import { sujetRelance, texteRelance, type NiveauRelance } from "@/lib/relances";
 import { consommerUsage } from "@/lib/usage";
@@ -85,12 +86,21 @@ export async function envoyerRelance(factureId: string, niveau: number, _: EtatA
       .maybeSingle();
     if (!f) throw new Error("Facture introuvable");
     await consommerUsage(supabase, entreprise.id, "email");
+    // Logo servi par le lien client de la facture s'il existe déjà (aucun lien créé pour l'occasion)
+    const { data: partage } = await supabase
+      .from("partages")
+      .select("jeton")
+      .eq("type", "facture")
+      .eq("document_id", factureId)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
     await envoyerEmail({
       a,
       sujet: texte(fd, "sujet", 200),
       texte: texte(fd, "corps", 6000),
       repondreA: entreprise.email || email,
       nomExpediteur: entreprise.raison_sociale,
+      habillage: await habillageEmail(supabase, entreprise.id, (partage as { jeton: string } | null)?.jeton ?? null, await origine()),
     });
     const { error } = await supabase.rpc("enregistrer_relance", { p_facture: factureId, p_niveau: n, p_canal: "email", p_destinataire: a });
     if (error) throw new Error(error.message);

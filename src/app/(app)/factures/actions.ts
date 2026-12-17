@@ -6,6 +6,7 @@ import { contexteEcriture, dateOuNull, nombre, texte } from "@/lib/auth";
 import { parserLignes } from "@/lib/calc";
 import { appliquerRegimeClient, memoriserArticles, resoudreClient } from "@/lib/clients-serveur";
 import { aujourdhui } from "@/lib/format";
+import { modeReglementValide, validerEscompte } from "@/lib/identite";
 import type { EtatAction, Nature } from "@/lib/types";
 
 const NATURES: Nature[] = ["services", "biens", "mixte"];
@@ -21,6 +22,10 @@ function donneesFacture(fd: FormData) {
     date_echeance: dateOuNull(fd, "date_echeance"),
     notes: texte(fd, "notes", 2000),
     lignes: parserLignes(fd.get("lignes")),
+    texte_intro: texte(fd, "texte_intro", 2000),
+    texte_conclusion: texte(fd, "texte_conclusion", 2000),
+    ...validerEscompte(nombre(fd, "escompte_taux"), nombre(fd, "escompte_jours")),
+    mode_reglement: modeReglementValide(texte(fd, "mode_reglement", 20)),
   };
 }
 

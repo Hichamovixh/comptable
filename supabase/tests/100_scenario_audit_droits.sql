@@ -9,7 +9,7 @@ select verifier(not exists (
   select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
     and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('document_public', 'repondre_devis_public')),
+    and p.proname not in ('document_public', 'repondre_devis_public', 'identite_document_public')),
   'fonction SECURITY DEFINER exécutable par anon');
 select verifier(not exists (
   select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace

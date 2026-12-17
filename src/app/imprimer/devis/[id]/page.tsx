@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { DocumentImprimable } from "@/components/DocumentImprimable";
 import { contexte } from "@/lib/auth";
+import { habillageApplication, lireIdentite } from "@/lib/identite-serveur";
 import { mentionsDevis } from "@/lib/mentions";
 import type { Client, Devis } from "@/lib/types";
 
@@ -11,6 +12,7 @@ export default async function ImprimerDevis(props: PageProps<"/imprimer/devis/[i
   if (!data) notFound();
   const d = data as Devis & { clients: Client };
   const mentions = mentionsDevis(d, entreprise);
+  const habillage = habillageApplication(await lireIdentite(supabase, entreprise.id));
 
   return (
     <DocumentImprimable
@@ -27,6 +29,9 @@ export default async function ImprimerDevis(props: PageProps<"/imprimer/devis/[i
       total_tva={d.total_tva}
       total_ttc={d.total_ttc}
       notes={d.notes}
+      intro={d.texte_intro}
+      conclusion={d.texte_conclusion}
+      habillage={habillage}
       mentions={mentions}
       signature
     />

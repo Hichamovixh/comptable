@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { choisirTransport, formaterExpediteur, type TransportEmail } from "./email-transport";
-import { habillerEmail } from "./gabarit-email";
+import { habillerEmail, type HabillageEmail } from "./gabarit-email";
 import { supabaseAdmin } from "./supabase/admin";
 
 /**
@@ -34,6 +34,8 @@ type Email = {
   repondreA?: string;
   nomExpediteur?: string;
   pieces?: PieceJointe[];
+  /** Logo et couleur d'accent de l'entreprise expéditrice (version HTML). */
+  habillage?: HabillageEmail;
 };
 
 /** Transport « journal » : trace complète de l'email (pièces jointes décrites par leur empreinte), aucun envoi. */
@@ -67,7 +69,7 @@ export async function envoyerEmail(p: Email): Promise<void> {
     await journaliser(from, p);
     return;
   }
-  const corps = habillerEmail({ texte: p.texte, nomExpediteur: p.nomExpediteur, repondreA: p.repondreA, site: process.env.NEXT_PUBLIC_SITE_URL });
+  const corps = habillerEmail({ texte: p.texte, nomExpediteur: p.nomExpediteur, repondreA: p.repondreA, site: process.env.NEXT_PUBLIC_SITE_URL, habillage: p.habillage });
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${t.cle}`, "Content-Type": "application/json" },

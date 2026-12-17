@@ -32,3 +32,19 @@ test("un éditeur encore à compléter n'apparaît jamais dans un email", () => 
   const { html } = habillerEmail({ texte: "x", nomExpediteur: "A" });
   assert.ok(!html.includes("À COMPLÉTER"));
 });
+
+test("habillage de l'entreprise : logo par adresse absolue validée, couleur d'accent contrôlée", () => {
+  const avec = habillerEmail({
+    texte: "Bonjour",
+    nomExpediteur: "Studio Lumen",
+    habillage: { logoUrl: "https://app.exemple.fr/p/abcdefghijklmnopqrstuv/logo?v=12", couleur: "#9f1239" },
+  });
+  assert.ok(avec.html.includes('<img src="https://app.exemple.fr/p/abcdefghijklmnopqrstuv/logo?v=12" alt="Studio Lumen"'));
+  assert.ok(avec.html.includes("border-bottom:3px solid #9f1239"));
+  assert.ok(!avec.texte.includes("logo"), "texte brut inchangé");
+  // Adresse non absolue ou piégée, couleur illisible : ignorées
+  const piege = habillerEmail({ texte: "Bonjour", habillage: { logoUrl: 'javascript:alert(1)"', couleur: "#ffff00" } });
+  assert.ok(!piege.html.includes("<img"));
+  assert.ok(piege.html.includes("border-bottom:3px solid #1f5eff"));
+  assert.ok(!habillerEmail({ texte: "Bonjour", habillage: { logoUrl: "https://x.fr/a\"onerror=1" } }).html.includes("<img"));
+});

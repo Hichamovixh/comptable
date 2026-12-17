@@ -34,7 +34,7 @@ export default async function TableauDeBord() {
   const ex = exerciceCourant(entreprise, jour);
   const t = trimestre(Number(jour.slice(0, 4)), Math.floor((Number(jour.slice(5, 7)) - 1) / 3) + 1);
 
-  const [{ data: sEx }, { data: sTout }, { data: fData }, { data: demarrage }, { data: dData }, { data: tva }, { data: rel }] = await Promise.all([
+  const [{ data: sEx }, { data: sTout }, { data: fData }, { data: demarrage }, { data: dData }, { data: tva }, { data: rel }, { data: identite }] = await Promise.all([
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: ex.debut, p_fin: ex.fin }),
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: "1900-01-01", p_fin: jour }),
     supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("entreprise_id", entreprise.id).eq("statut", "emise").eq("type", "facture"),
@@ -44,6 +44,7 @@ export default async function TableauDeBord() {
       ? Promise.resolve({ data: [] })
       : supabase.rpc("synthese_tva", { p_entreprise: entreprise.id, p_debut: t.debut, p_fin: t.fin }),
     supabase.rpc("relances_a_faire", { p_entreprise: entreprise.id, p_date: jour }),
+    supabase.from("identite_documents").select("logo_chemin").eq("entreprise_id", entreprise.id).maybeSingle(),
   ]);
   const aRelancer = ((rel ?? []) as unknown[]).length;
   const [ca12, prevision] = await Promise.all([chargerCA(supabase, entreprise.id), chargerPrevision(supabase, entreprise, 90)]);
@@ -65,7 +66,8 @@ export default async function TableauDeBord() {
   const tvaT = ((tva ?? []) as { sens: string; tva: number }[]).reduce((s, l) => s + (l.sens === "collectee" ? Number(l.tva) : -Number(l.tva)), 0);
   const echeances = prochainesEcheances(entreprise, jour);
 
-  const etat = ((demarrage ?? []) as (CompteursDemarrage & { masque: boolean })[])[0] ?? null;
+  const etatSql = ((demarrage ?? []) as (CompteursDemarrage & { masque: boolean })[])[0] ?? null;
+  const etat = etatSql ? { ...etatSql, logo: Boolean((identite as { logo_chemin: string | null } | null)?.logo_chemin) } : null;
 
   return (
     <div className="space-y-5">

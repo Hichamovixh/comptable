@@ -2,6 +2,7 @@ import { ChoixClient } from "@/components/ChoixClient";
 import { DocumentContexte } from "@/components/DocumentContexte";
 import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
+import { ChampTexteDocument, type TextesInitiaux } from "@/components/TextesDocument";
 import { aujourdhui } from "@/lib/format";
 import type { Client, Devis, EtatAction } from "@/lib/types";
 
@@ -12,9 +13,14 @@ type Props = {
   articles: Article[];
   clientPreselectionne?: string;
   devis?: Devis;
+  /** Textes par défaut de l'entreprise (nouveau devis). */
+  defauts?: TextesInitiaux;
 };
 
-export function FormDevis({ action, clients, franchise, devis, articles, clientPreselectionne }: Props) {
+export function FormDevis({ action, clients, franchise, devis, articles, clientPreselectionne, defauts }: Props) {
+  const textes: TextesInitiaux = devis
+    ? { texte_intro: devis.texte_intro ?? "", texte_conclusion: devis.texte_conclusion ?? "" }
+    : defauts ?? { texte_intro: "", texte_conclusion: "" };
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={devis ? "Enregistrer" : "Créer le devis"}>
       <DocumentContexte initiales={devis?.lignes ?? []} franchise={franchise}>
@@ -42,11 +48,13 @@ export function FormDevis({ action, clients, franchise, devis, articles, clientP
         <label className="etiquette" htmlFor="objet">Objet</label>
         <input id="objet" name="objet" defaultValue={devis?.objet ?? ""} className="champ" />
       </div>
+      <ChampTexteDocument nom="texte_intro" label="Introduction" valeur={textes.texte_intro} aide="Imprimée avant le détail (texte par défaut réglé dans Paramètres)." />
       <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Conditions / notes</label>
         <textarea id="notes" name="notes" rows={2} defaultValue={devis?.notes ?? ""} className="champ" />
       </div>
+      <ChampTexteDocument nom="texte_conclusion" label="Conclusion" valeur={textes.texte_conclusion} aide="Imprimée après les totaux. Les mentions légales obligatoires s'ajoutent toujours." />
       </DocumentContexte>
     </FormulaireAction>
   );
