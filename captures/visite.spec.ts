@@ -242,6 +242,11 @@ test("captures sur ordinateur", async ({ browser }) => {
     ["/simulateur", "13-simulateur"],
     ["/etats", "14-etats-financiers"],
     ["/aide", "15-aide"],
+    ["/banque/comptes", "16-comptes-bancaires"],
+    ["/declarations", "17-declarations"],
+    ["/declarations/tva", "18-declaration-tva"],
+    ["/e-reporting", "19-e-reporting"],
+    ["/parametres", "23-parametres"],
   ];
   for (const [url, nom] of ecrans) await capturer(page, url, nom);
   await page.context().close();
