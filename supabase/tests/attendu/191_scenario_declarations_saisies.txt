@@ -1,0 +1,10 @@
+ligne 30: ERROR:  Acomptes positifs attendus
+ligne 31: ERROR:  Formulaire inconnu (CA3 ou CA12)
+ligne 35: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 45: ERROR:  new row for relation "declarations_ajustements" violates check constraint "declarations_ajustements_montant_check"
+ligne 46: ERROR:  new row for relation "declarations_ajustements" violates check constraint "declarations_ajustements_nature_check"
+ligne 47: ERROR:  new row for relation "declarations_parametres" violates check constraint "declarations_parametres_valeurs_check"
+ligne 48: ERROR:  duplicate key value violates unique constraint "declarations_parametres_entreprise_id_formulaire_fin_key"
+ligne 56: ERROR:  new row violates row-level security policy for table "declarations_ajustements"
+ligne 70: ERROR:  new row violates row-level security policy for table "declarations_ajustements"
+ligne 71: ERROR:  Franchise en base de TVA : aucune déclaration à déposer
