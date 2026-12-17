@@ -1,0 +1,34 @@
+ligne 29: ERROR:  Libellé du compte requis (ex. « Compte courant Qonto »)
+ligne 30: ERROR:  IBAN invalide : vérifiez sa saisie (clé de contrôle incorrecte)
+ligne 31: ERROR:  BIC invalide : 8 ou 11 caractères (ex. AGRIFRPP)
+ligne 32: ERROR:  IBAN déjà utilisé par le compte « Compte principal »
+ligne 33: ERROR:  Libellé du compte : 80 caractères maximum
+ligne 49: ERROR:  IBAN déjà utilisé par le compte « Compte principal »
+ligne 63: ERROR:  permission denied for table comptes_bancaires
+ligne 64: ERROR:  permission denied for table comptes_bancaires
+ligne 65: ERROR:  permission denied for table comptes_bancaires
+ligne 70: ERROR:  Compte par défaut : choisissez d'abord un autre compte par défaut
+ligne 73: ERROR:  Solde non nul (50.00 €) : virez-le vers un autre compte avant d'archiver « Livret A »
+ligne 77: ERROR:  Compte archivé : réactivez-le avant d'en faire le compte par défaut
+ligne 79: ERROR:  Compte bancaire « Livret A » archivé : choisissez un autre compte
+ligne 81: ERROR:  Compte bancaire « Livret A » archivé : choisissez un autre compte
+ligne 86: ERROR:  Ce compte a des écritures ou des opérations : archivez-le (rien n'est jamais supprimé de la comptabilité)
+ligne 87: ERROR:  Le compte par défaut ne se supprime pas
+ligne 97: ERROR:  Compte 512150 : aucun compte bancaire de l'entreprise ne lui correspond (Banque › Comptes bancaires)
+ligne 103: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 104: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 105: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 106: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 113: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 114: ERROR:  Accès refusé (lecture seule ou abonnement expiré)
+ligne 121: ERROR:  Comptes bancaires : réservé aux administrateurs de l'entreprise (abonnement actif)
+ligne 122: ERROR:  Compte bancaire introuvable
+ligne 123: ERROR:  Compte bancaire introuvable
+ligne 124: ERROR:  Compte bancaire introuvable
+ligne 125: ERROR:  Compte bancaire introuvable
+ligne 126: ERROR:  Compte bancaire introuvable
+ligne 127: ERROR:  Compte de destination introuvable dans cette entreprise
+ligne 130: ERROR:  Compte bancaire introuvable dans cette entreprise
+ligne 132: ERROR:  Compte bancaire introuvable dans cette entreprise
+ligne 140: ERROR:  permission denied for table comptes_bancaires
+ligne 141: ERROR:  permission denied for function creer_compte_bancaire

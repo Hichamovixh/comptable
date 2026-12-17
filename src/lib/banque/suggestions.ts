@@ -9,9 +9,17 @@ export type OperationBancaire = {
   paiement_id: string | null;
   depense_id: string | null;
   od_id: string | null;
+  /** Compte bancaire du relevé */
+  compte_bancaire_id?: string;
 };
 
-export type FactureOuverte = { id: string; numero: string; client: string; reste: number; date_emission: string; echeance?: string | null };
+/** compte_bancaire_id : compte dont l'IBAN figure sur la facture (inconnu pour les factures antérieures : tout compte). */
+export type FactureOuverte = { id: string; numero: string; client: string; reste: number; date_emission: string; echeance?: string | null; compte_bancaire_id?: string | null };
+
+/** Facture payable sur le compte de l'opération : même compte que l'IBAN de la facture, ou compte inconnu. */
+export function factureDuCompte(op: Pick<OperationBancaire, "compte_bancaire_id">, f: Pick<FactureOuverte, "compte_bancaire_id">): boolean {
+  return !op.compte_bancaire_id || !f.compte_bancaire_id || op.compte_bancaire_id === f.compte_bancaire_id;
+}
 export type DepenseOuverte = { id: string; fournisseur: string; libelle: string; ttc: number; date_depense: string; compte: string };
 export type Suggestion<T> = { cible: T; score: number; raisons: string[] };
 
@@ -35,6 +43,7 @@ export function suggererFactures(op: OperationBancaire, factures: FactureOuverte
   const lib = norm(op.libelle);
   const libCompact = lib.replace(/ /g, "");
   return factures
+    .filter((f) => factureDuCompte(op, f))
     .map((f) => {
       let score = 0;
       const raisons: string[] = [];

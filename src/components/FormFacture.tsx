@@ -2,7 +2,8 @@ import { ChoixClient } from "@/components/ChoixClient";
 import { DocumentContexte } from "@/components/DocumentContexte";
 import { EditeurLignes, type Article } from "@/components/EditeurLignes";
 import { FormulaireAction } from "@/components/FormulaireAction";
-import type { Client, EtatAction, Facture } from "@/lib/types";
+import { formaterIban, nomCompte } from "@/lib/banque/comptes";
+import type { Client, CompteBancaire, EtatAction, Facture } from "@/lib/types";
 
 type Props = {
   action: (e: EtatAction, fd: FormData) => Promise<EtatAction>;
@@ -11,9 +12,13 @@ type Props = {
   articles: Article[];
   clientPreselectionne?: string;
   facture?: Facture;
+  /** Comptes bancaires actifs : choix du compte dont l'IBAN figure sur la facture (s'il y en a plusieurs) */
+  comptesBancaires?: CompteBancaire[];
+  compteChoisi?: string | null;
 };
 
-export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne }: Props) {
+export function FormFacture({ action, clients, franchise, facture, articles, clientPreselectionne, comptesBancaires = [], compteChoisi }: Props) {
+  const defaut = comptesBancaires.find((c) => c.par_defaut);
   return (
     <FormulaireAction action={action} className="carte space-y-3" libelle={facture ? "Enregistrer le brouillon" : "Créer le brouillon"}>
       <DocumentContexte initiales={facture?.lignes ?? []} franchise={franchise}>
@@ -40,6 +45,17 @@ export function FormFacture({ action, clients, franchise, facture, articles, cli
         <label className="etiquette" htmlFor="objet">Objet</label>
         <input id="objet" name="objet" defaultValue={facture?.objet ?? ""} className="champ" />
       </div>
+      {comptesBancaires.length > 1 && (
+        <div>
+          <label className="etiquette" htmlFor="compte_bancaire_id">Compte de règlement (IBAN et QR code imprimés sur la facture)</label>
+          <select id="compte_bancaire_id" name="compte_bancaire_id" defaultValue={compteChoisi ?? ""} className="champ">
+            <option value="">Compte par défaut{defaut ? ` — ${nomCompte(defaut)}${defaut.iban ? ` · ${formaterIban(defaut.iban)}` : ""}` : ""}</option>
+            {comptesBancaires.filter((c) => !c.par_defaut).map((c) => (
+              <option key={c.id} value={c.id}>{nomCompte(c)}{c.iban ? ` · ${formaterIban(c.iban)}` : " · sans IBAN"}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <EditeurLignes articles={articles} />
       <div>
         <label className="etiquette" htmlFor="notes">Notes</label>

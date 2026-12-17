@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decoder, lireCsv, lireDate, lireMontant, lireOfx, lireReleve } from "./releve";
+import { decoder, lireCsv, lireDate, lireMontant, lireOfx, lireQif, lireReleve } from "./releve";
 
 test("montants", () => {
   assert.equal(lireMontant("1 234,56"), 1234.56);
@@ -83,4 +83,37 @@ DATA:OFXSGML
 
 test("décodage UTF-8 avec BOM", () => {
   assert.equal(decoder(new Uint8Array([0xef, 0xbb, 0xbf, 0x63, 0xc3, 0xa9])), "cé");
+});
+
+test("OFX : compte du relevé (BANKACCTFROM)", () => {
+  const ofx = `OFXHEADER:100
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
+<BANKACCTFROM><BANKID>30006<BRANCHID>00001<ACCTID>12345678901<ACCTTYPE>CHECKING</BANKACCTFROM>
+<BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261121<TRNAMT>-12.00<FITID>A2<NAME>PRLV OVH
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+  assert.deepEqual(lireOfx(ofx).identifiant, { compte: "12345678901", banque: "30006", guichet: "00001" });
+  const avecIban = ofx.replace("<ACCTID>12345678901", "<ACCTID>FR1420041010050500013M02606");
+  assert.deepEqual(lireOfx(avecIban).identifiant, { iban: "FR1420041010050500013M02606" });
+  assert.equal(lireOfx(ofx.replace(/<BANKACCTFROM>.*<\/BANKACCTFROM>/, "")).identifiant, null);
+});
+
+test("CSV : IBAN du préambule", () => {
+  const csv = ["Relevé du compte;FR76 3000 6000 0112 3456 7890 189 EUR", "Date;Libellé;Montant", "20/11/2026;VIR ACME;100,00"].join("\n");
+  assert.deepEqual(lireCsv(csv).identifiant, { iban: "FR7630006000011234567890189" });
+  assert.deepEqual(lireCsv("Compte n° 000 1234 5678;\nDate;Libellé;Montant\n20/11/2026;X;1,00").identifiant, { compte: "00012345678" });
+  assert.equal(lireCsv("Date;Libellé;Montant\n20/11/2026;VIR FR7630006000011234567890189;1,00").identifiant, null);
+});
+
+test("QIF", () => {
+  const qif = ["!Type:Bank", "D20/11/2026", "T1 869,09", "PVIR ACME", "MFA-2026-0001", "^", "D21/11/2026", "T-12.00", "PPRLV OVH", "^", "D32/13/2026", "T5", "^"].join("\r\n");
+  const r = lireReleve(new TextEncoder().encode(qif));
+  assert.equal(r.format, "qif");
+  assert.deepEqual(r.operations.map((o) => [o.date, o.montant, o.libelle]), [
+    ["2026-11-20", 1869.09, "VIR ACME - FA-2026-0001"],
+    ["2026-11-21", -12, "PRLV OVH"],
+  ]);
+  assert.equal(r.ignorees, 1);
+  assert.equal(r.identifiant, null);
+  assert.deepEqual(lireQif(qif).operations.map((o) => o.empreinte), r.operations.map((o) => o.empreinte));
+  assert.throws(() => lireQif("!Type:Bank\n"), /QIF/);
 });

@@ -1,0 +1,5 @@
+ligne 34: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 35: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 39: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 40: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 45: ERROR:  Solde non nul (700.00 €) : virez-le vers un autre compte avant d'archiver « Qonto »

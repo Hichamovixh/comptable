@@ -47,7 +47,11 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
       if (errUp) throw new Error(`Envoi du justificatif : ${errUp.message}`);
     }
 
+    const payee = fd.get("payee") === "on";
+    // Compte de paiement choisi (plusieurs comptes), sinon compte par défaut (attribué par la base)
+    const compteBancaire = payee ? texte(fd, "compte_bancaire_id", 36) : "";
     const { error } = await supabase.from("depenses").insert({
+      ...(compteBancaire ? { compte_bancaire_id: compteBancaire } : {}),
       entreprise_id: entreprise.id,
       date_depense: dateOuNull(fd, "date_depense") ?? aujourdhui(),
       fournisseur,
@@ -55,7 +59,7 @@ export async function creerDepense(_: EtatAction, fd: FormData): Promise<EtatAct
       compte,
       montant_ht: ht,
       montant_tva: tva,
-      date_paiement: fd.get("payee") === "on" ? dateOuNull(fd, "date_paiement") ?? dateOuNull(fd, "date_depense") : null,
+      date_paiement: payee ? dateOuNull(fd, "date_paiement") ?? dateOuNull(fd, "date_depense") : null,
       justificatif_path,
     });
     if (error) {

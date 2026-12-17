@@ -1,11 +1,20 @@
 /**
- * Lecture des relevés bancaires : CSV (formats des banques françaises) et OFX.
+ * Lecture des relevés bancaires : CSV (formats des banques françaises), OFX et QIF.
  * Module pur, sans dépendance serveur.
  */
 import { createHash } from "node:crypto";
+import { ibanValide } from "../epc";
 
 export type OperationLue = { date: string; libelle: string; montant: number; empreinte: string };
-export type ResultatLecture = { format: "csv" | "ofx"; operations: OperationLue[]; ignorees: number; solde: number | null };
+/** Compte du relevé quand le fichier l'indique (IBAN, ou banque / guichet / numéro de compte). */
+export type IdentifiantCompte = { iban?: string; banque?: string; guichet?: string; compte?: string };
+export type ResultatLecture = {
+  format: "csv" | "ofx" | "qif";
+  operations: OperationLue[];
+  ignorees: number;
+  solde: number | null;
+  identifiant: IdentifiantCompte | null;
+};
 
 /** UTF-8 si valide, sinon Windows-1252 (exports CSV de la plupart des banques). */
 export function decoder(octets: Uint8Array): string {
@@ -156,7 +165,22 @@ export function lireCsv(texte: string): ResultatLecture {
     }
     ops.push({ date, libelle, montant });
   }
-  return { format: "csv", operations: avecEmpreintes(ops), ignorees, solde: null };
+  return { format: "csv", operations: avecEmpreintes(ops), ignorees, solde: null, identifiant: identifiantTexte(lignes.slice(0, iEntete).map((l) => l.join(" ")).join("\n")) };
+}
+
+/** IBAN valide, ou numéro de compte annoncé (« Compte n° 00012345678 »), dans un texte libre (préambule CSV, QIF). */
+export function identifiantTexte(texte: string): IdentifiantCompte | null {
+  const candidats = texte.toUpperCase().match(/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/g) ?? [];
+  for (const c of candidats) {
+    const compact = c.replace(/\s/g, "");
+    // Le motif peut déborder sur le mot suivant (« … 189 EUR ») : le plus long préfixe valide l'emporte
+    for (let n = Math.min(compact.length, 34); n >= 15; n--) {
+      if (ibanValide(compact.slice(0, n))) return { iban: compact.slice(0, n) };
+    }
+  }
+  const r = texte.match(/compte[^0-9\n]{0,20}(\d[\d ]{4,21}\d)/i);
+  if (r) return { compte: r[1].replace(/\s/g, "") };
+  return null;
 }
 
 export function lireOfx(texte: string): ResultatLecture {
@@ -180,11 +204,69 @@ export function lireOfx(texte: string): ResultatLecture {
     fitids.push(balise(b, "FITID"));
   }
   const ledger = texte.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)/i);
-  return { format: "ofx", operations: avecEmpreintes(ops, fitids), ignorees, solde: ledger ? lireMontant(ledger[1]) : null };
+  return { format: "ofx", operations: avecEmpreintes(ops, fitids), ignorees, solde: ledger ? lireMontant(ledger[1]) : null, identifiant: identifiantOfx(texte) };
+}
+
+/** Compte du relevé OFX : <BANKACCTFROM> (BANKID, BRANCHID, ACCTID) ou <CCACCTFROM> (carte). */
+function identifiantOfx(texte: string): IdentifiantCompte | null {
+  const bloc = texte.match(/<(?:BANKACCTFROM|CCACCTFROM)>[\s\S]*?(?=<\/(?:BANKACCTFROM|CCACCTFROM)>|<BANKTRANLIST>|<\/STMTRS>|$)/i)?.[0];
+  if (!bloc) return null;
+  const valeur = (nom: string) => bloc.match(new RegExp(`<${nom}>([^<\\r\\n]*)`, "i"))?.[1].trim().replace(/\s/g, "").toUpperCase() ?? "";
+  const compte = valeur("ACCTID");
+  if (!compte) return null;
+  if (ibanValide(compte)) return { iban: compte };
+  const id: IdentifiantCompte = { compte };
+  const banque = valeur("BANKID");
+  const guichet = valeur("BRANCHID");
+  if (banque) id.banque = banque;
+  if (guichet) id.guichet = guichet;
+  return id;
+}
+
+/**
+ * QIF (Quicken Interchange Format) : une opération par bloc terminé par « ^ » ;
+ * D date (JJ/MM/AAAA), T montant signé, P bénéficiaire, M mémo, N numéro.
+ */
+export function lireQif(texte: string): ResultatLecture {
+  const ops: Omit<OperationLue, "empreinte">[] = [];
+  let ignorees = 0;
+  let date = "", montant = "", tiers = "", memo = "";
+  let enCours = false;
+  const preambule: string[] = [];
+  for (const brute of texte.split(/\r?\n/)) {
+    const ligne = brute.trim();
+    if (!ligne) continue;
+    if (ligne.startsWith("!")) {
+      preambule.push(ligne);
+      continue;
+    }
+    const code = ligne[0];
+    const valeur = ligne.slice(1).trim();
+    if (code === "^") {
+      if (enCours) {
+        const d = lireDate(date.replace(/'/g, "/"));
+        const m = lireMontant(montant);
+        const libelle = [tiers, memo].filter(Boolean).join(" - ").replace(/\s+/g, " ").slice(0, 300);
+        if (!d || m === null || m === 0) ignorees++;
+        else ops.push({ date: d, libelle, montant: m });
+      }
+      date = montant = tiers = memo = "";
+      enCours = false;
+      continue;
+    }
+    enCours = true;
+    if (code === "D") date = valeur;
+    else if (code === "T" || (code === "U" && !montant)) montant = valeur;
+    else if (code === "P") tiers = valeur;
+    else if (code === "M") memo = valeur;
+  }
+  if (ops.length === 0 && ignorees === 0) throw new Error("Fichier QIF sans opération lisible");
+  return { format: "qif", operations: avecEmpreintes(ops), ignorees, solde: null, identifiant: identifiantTexte(preambule.join("\n")) };
 }
 
 export function lireReleve(octets: Uint8Array): ResultatLecture {
   const texte = decoder(octets);
   if (/<OFX>|OFXHEADER/i.test(texte.slice(0, 2000))) return lireOfx(texte);
+  if (/^\s*!(Type|Account|Option)/im.test(texte.slice(0, 500))) return lireQif(texte);
   return lireCsv(texte);
 }

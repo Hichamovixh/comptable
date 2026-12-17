@@ -1,0 +1,2 @@
+ligne 105: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)
+ligne 106: ERROR:  Période clôturée : modification impossible (rouvrez l'exercice ou enregistrez l'opération sur l'exercice en cours)

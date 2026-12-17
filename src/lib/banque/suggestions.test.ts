@@ -52,3 +52,17 @@ test("fournisseur lisible", () => {
   assert.equal(devinerFournisseur("PRLV SEPA OVH SAS REF:123"), "OVH SAS");
   assert.equal(devinerFournisseur("CB AMAZON PAYMENTS 21/11"), "AMAZON PAYMENTS");
 });
+
+test("suggestions limitées au compte bancaire de la facture", () => {
+  const surQonto = { ...op(1869.09, "VIR SEPA ACME FA 2026 0001", "q"), compte_bancaire_id: "qonto" };
+  const fs = [
+    { ...factures[0], compte_bancaire_id: "principal" },
+    { ...factures[1], compte_bancaire_id: "qonto" },
+  ];
+  assert.deepEqual(suggererFactures(surQonto, fs).map((s) => s.cible.id), ["f2"]);
+  // Facture antérieure (compte inconnu) : proposée sur tout compte
+  assert.equal(suggererFactures(surQonto, [factures[0]])[0].cible.id, "f1");
+  // Rapprochement automatique : jamais sur un autre compte que celui de la facture
+  assert.deepEqual(rapprochementsCertains([surQonto], [fs[0]]), []);
+  assert.deepEqual(rapprochementsCertains([{ ...surQonto, compte_bancaire_id: "principal" }], [fs[0]]), [{ op: "q", facture: "f1" }]);
+});

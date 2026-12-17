@@ -55,6 +55,10 @@ export default async function TableauDeBord() {
   const resultat = ca + somme(soldesEx, "76", "C") + somme(soldesEx, "77", "C") - charges;
   const is = entreprise.regime_fiscal === "is" ? estimerIS(resultat) : 0;
   const tresorerie = somme(soldesTout, "512", "D") + somme(soldesTout, "53", "D");
+  // Plusieurs comptes bancaires : détail par compte sous le total consolidé
+  const detailTresorerie = prevision.soldesBancaires.length > 1
+    ? prevision.soldesBancaires.map((x) => `${x.compte.libelle} : ${eur(x.solde)}`).join(" · ")
+    : "D'après les encaissements et paiements saisis";
 
   const factures = ((fData ?? []) as FactureAvecPaiements[]).map((f) => ({ f, reste: resteDu(f), etat: etatFacture(f, jour) }));
   const aEncaisser = factures.filter((x) => x.reste > 0);
@@ -101,7 +105,7 @@ export default async function TableauDeBord() {
           ton={resultat < 0 ? "danger" : "succes"}
           detail={entreprise.regime_fiscal === "is" ? `IS estimé : ${eur(is)} (15 % jusqu'à 42 500 €, puis 25 %)` : "Imposé à l'IR du dirigeant"}
         />
-        <Kpi label="Trésorerie (compte 512)" valeur={eur(tresorerie)} detail="D'après les encaissements et paiements saisis" />
+        <Kpi label={prevision.soldesBancaires.length > 1 ? "Trésorerie (comptes 512)" : "Trésorerie (compte 512)"} valeur={eur(tresorerie)} detail={detailTresorerie} />
         <Kpi label="À encaisser" valeur={eur(aEncaisser.reduce((s, x) => s + x.reste, 0))} detail={`${aEncaisser.length} facture(s)`} />
         <Kpi label="En retard" valeur={eur(totalRetard)} ton={totalRetard > 0 ? "danger" : undefined} detail={`${enRetard.length} facture(s)`} />
         {entreprise.regime_tva !== "franchise" && (

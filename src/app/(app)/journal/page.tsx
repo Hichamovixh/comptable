@@ -1,5 +1,7 @@
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
+import { compteParDefaut } from "@/lib/banque/comptes";
+import { listerComptesBancaires } from "@/lib/banque/requetes";
 import { dateFr, eur } from "@/lib/format";
 import { exerciceCourant, lirePeriode } from "@/lib/periodes";
 import type { Compte, Ecriture } from "@/lib/types";
@@ -25,7 +27,7 @@ export default async function PageJournal(props: PageProps<"/journal">) {
   const { supabase, entreprise, peutEcrire } = await contexte();
   const periode = lirePeriode(sp, exerciceCourant(entreprise));
 
-  const [{ data: e, error }, { data: s }, { data: c }, { data: od }] = await Promise.all([
+  const [{ data: e, error }, { data: s }, { data: c }, { data: od }, comptesBancaires] = await Promise.all([
     supabase
       .from("ecritures")
       .select("*")
@@ -40,13 +42,22 @@ export default async function PageJournal(props: PageProps<"/journal">) {
     supabase.rpc("soldes", { p_entreprise: entreprise.id, p_debut: periode.debut, p_fin: periode.fin }),
     supabase.from("plan_comptes").select("*").order("numero"),
     supabase.from("ecritures_od").select("id").eq("entreprise_id", entreprise.id),
+    listerComptesBancaires(supabase, entreprise.id),
   ]);
   if (error) throw new Error(error.message);
   const ecritures = (e ?? []) as Ecriture[];
   const soldes = (s ?? []) as Solde[];
-  const comptes = (c ?? []) as Compte[];
+  // Comptes 512xxx : libellé du compte bancaire de l'entreprise (le plan comptable est partagé)
+  const banques = new Map(comptesBancaires.map((x) => [x.compte_num, x]));
+  const planComptes = ((c ?? []) as Compte[]).map((x) => {
+    const b = banques.get(x.numero);
+    return b ? { ...x, libelle: `Banque — ${b.libelle}${b.archive ? " (archivé)" : ""}` } : x;
+  });
+  const lib = new Map(planComptes.map((x) => [x.numero, x.libelle]));
+  // Saisie : seuls les comptes bancaires actifs de l'entreprise sont proposés en 512xxx
+  const comptes = planComptes.filter((x) => !/^512/.test(x.numero) || (banques.has(x.numero) && !banques.get(x.numero)?.archive));
+  const compteBanqueDefaut = compteParDefaut(comptesBancaires)?.compte_num ?? "512000";
   const idsOD = new Set(((od ?? []) as { id: string }[]).map((x) => x.id));
-  const lib = new Map(comptes.map((x) => [x.numero, x.libelle]));
   const totD = soldes.reduce((a, x) => a + Number(x.debit), 0);
   const totC = soldes.reduce((a, x) => a + Number(x.credit), 0);
   const equilibre = Math.abs(totD - totC) < 0.005;
@@ -109,7 +120,7 @@ export default async function PageJournal(props: PageProps<"/journal">) {
               {(["compte_debit", "compte_credit"] as const).map((n) => (
                 <div key={n} className="sm:col-span-3">
                   <label className="etiquette" htmlFor={n}>{n === "compte_debit" ? "Compte débité" : "Compte crédité"}</label>
-                  <select id={n} name={n} className="champ" defaultValue={n === "compte_debit" ? "512000" : "101300"}>
+                  <select id={n} name={n} className="champ" defaultValue={n === "compte_debit" ? compteBanqueDefaut : "101300"}>
                     {comptes.map((x) => <option key={x.numero} value={x.numero}>{x.numero} — {x.libelle}</option>)}
                   </select>
                 </div>
@@ -135,7 +146,7 @@ export default async function PageJournal(props: PageProps<"/journal">) {
                 <td className="num">{Number(x.credit) ? eur(x.credit) : ""}</td>
                 <td>
                   {/* Affectation du résultat et dotations : annulées depuis États financiers (contrôle en base) */}
-                  {peutEcrire && x.ordre === 1 && idsOD.has(x.source_id) && !/^(AFF|AMO)-/.test(x.piece_ref ?? "") && (
+                  {peutEcrire && x.ordre === 1 && idsOD.has(x.source_id) && !/^(AFF|AMO|VIR)-/.test(x.piece_ref ?? "") && (
                     <FormulaireAction action={supprimerOD.bind(null, x.source_id)} libelle="×" variante="normal" confirmation="Supprimer cette opération diverse et ses écritures ?" descriptionBouton={`Supprimer l'opération diverse ${x.libelle}`}>{null}</FormulaireAction>
                   )}
                 </td>

@@ -9,6 +9,8 @@ import { creerModeleDepuisFacture } from "../recurrentes/actions";
 import { FactureElectronique } from "./FactureElectronique";
 import { FormulaireAction } from "@/components/FormulaireAction";
 import { contexte } from "@/lib/auth";
+import { comptesActifs, nomCompte } from "@/lib/banque/comptes";
+import { listerComptesBancaires } from "@/lib/banque/requetes";
 import { COULEUR_ETAT, etatFacture, LIBELLE_ETAT, resteDu, type FactureAvecPaiements } from "@/lib/factures";
 import { aujourdhui, dateFr, eur, jourParis } from "@/lib/format";
 import { listerArticles, listerClients } from "@/lib/requetes";
@@ -36,12 +38,17 @@ const MODES: Record<string, string> = {
 export default async function PageFacture(props: PageProps<"/factures/[id]">) {
   const { id } = await props.params;
   const { supabase, entreprise, peutEcrire } = await contexte();
-  const [{ data }, { data: pData }, clients, articles] = await Promise.all([
+  const [{ data }, { data: pData }, clients, articles, comptesBancaires, { data: choix }] = await Promise.all([
     supabase.from("factures").select("*, paiements(montant), avoirs:factures!facture_origine_id(total_ttc, statut), clients(nom, email)").eq("id", id).eq("entreprise_id", entreprise.id).maybeSingle(),
     supabase.from("paiements").select("*").eq("facture_id", id).order("date_paiement"),
     listerClients(),
     listerArticles(),
+    listerComptesBancaires(supabase, entreprise.id),
+    supabase.from("factures_compte_bancaire").select("compte_bancaire_id").eq("facture_id", id).maybeSingle(),
   ]);
+  const actifs = comptesActifs(comptesBancaires);
+  const nomParId = new Map(comptesBancaires.map((c) => [c.id, nomCompte(c)]));
+  const compteChoisi = (choix as { compte_bancaire_id: string } | null)?.compte_bancaire_id ?? null;
   if (!data) notFound();
   const f = data as FactureAvecPaiements;
   const paiements = (pData ?? []) as Paiement[];
@@ -63,7 +70,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         )}
         {peutEcrire ? (
           <>
-            <FormFacture action={modifierFacture.bind(null, f.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} articles={articles} facture={f} />
+            <FormFacture action={modifierFacture.bind(null, f.id)} clients={clients} franchise={entreprise.regime_tva === "franchise"} articles={articles} facture={f} comptesBancaires={actifs} compteChoisi={compteChoisi} />
             <div className="carte">
               <h2 className="mb-2 font-medium">Émettre</h2>
               <p className="mb-2 text-sm text-discret">
@@ -126,13 +133,14 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
         <div className="carte space-y-3">
           <h2 className="font-medium">Encaissements</h2>
           <table className="tableau">
-            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th className="num">Montant</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th>{comptesBancaires.length > 1 && <th>Compte</th>}<th className="num">Montant</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {paiements.map((p) => (
                 <tr key={p.id}>
                   <td>{dateFr(p.date_paiement)}</td>
                   <td>{MODES[p.mode] ?? p.mode}</td>
                   <td>{p.reference}</td>
+                  {comptesBancaires.length > 1 && <td className="text-xs">{nomParId.get(p.compte_bancaire_id ?? "") ?? "—"}</td>}
                   <td className="num">{eur(p.montant)}</td>
                   <td className="text-right">
                     {peutEcrire && (
@@ -141,7 +149,7 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
                   </td>
                 </tr>
               ))}
-              {paiements.length === 0 && <tr><td colSpan={5} className="text-discret">Aucun encaissement pour l'instant. Enregistrez-le ci-dessous, ou rapprochez le virement reçu depuis Banque.</td></tr>}
+              {paiements.length === 0 && <tr><td colSpan={comptesBancaires.length > 1 ? 6 : 5} className="text-discret">Aucun encaissement pour l'instant. Enregistrez-le ci-dessous, ou rapprochez le virement reçu depuis Banque.</td></tr>}
             </tbody>
           </table>
           {peutEcrire && reste > 0 && (
@@ -165,6 +173,14 @@ export default async function PageFacture(props: PageProps<"/factures/[id]">) {
                   <label className="etiquette" htmlFor="reference">Référence</label>
                   <input id="reference" name="reference" className="champ" />
                 </div>
+                {actifs.length > 1 && (
+                  <div>
+                    <label className="etiquette" htmlFor="compte_bancaire_id">Compte encaissé</label>
+                    <select id="compte_bancaire_id" name="compte_bancaire_id" defaultValue={actifs.some((c) => c.id === compteChoisi) ? compteChoisi ?? "" : actifs[0].id} className="champ">
+                      {actifs.map((c) => <option key={c.id} value={c.id}>{nomCompte(c)}</option>)}
+                    </select>
+                  </div>
+                )}
               </div>
             </FormulaireAction>
           )}

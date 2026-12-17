@@ -33,7 +33,7 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), TypeScript strict, 
 | **Facture électronique (PA)** | Raccordement à une plateforme agréée partenaire par API (couche `src/lib/pa/`, simulateur par défaut hors production) : transmission des factures émises avec statuts du cycle de vie et historique, **factures reçues** (webhook signé, lecture du XML CII embarqué, aperçu PDF, acceptation → dépense pré-remplie avec justificatif, refus motivé), synchronisation quotidienne. Voir [docs/PLATEFORME-AGREE.md](docs/PLATEFORME-AGREE.md) |
 | Mentions légales | SIREN, RCS, capital, TVA, nature de l'opération, date de prestation, échéance, pénalités, indemnité 40 € (pro), art. 293 B (franchise), option débits |
 | Dépenses | Saisie HT ou TTC, catégories PCG, justificatif PDF/photo (stockage privé), payée / non payée ; justificatif manquant joint après coup (« Joindre », mêmes contrôles, y compris sur période clôturée ; jamais remplacé une fois l'exercice clos, contrôle en base) |
-| **Banque** | Import de relevés CSV (toutes banques FR, UTF-8/Windows-1252, débit/crédit ou montant signé) et OFX, sans doublon au réimport. Rapprochement assisté : suggestions facture (numéro, montant, client) et dépense (montant, fournisseur), rapprochement automatique des cas certains, création de dépense en 1 clic avec catégorie devinée (historique + règles), mouvements divers (apport, TVA, IS, rémunération…), annulation |
+| **Banque** | Import de relevés CSV (toutes banques FR, UTF-8/Windows-1252, débit/crédit ou montant signé) , OFX et QIF, sans doublon au réimport. Plusieurs comptes bancaires (compte 5121xx attribué, IBAN/BIC contrôlés, compte par défaut, archivage), compte du relevé détecté par l'IBAN, virements internes via 580000, IBAN du compte choisi sur la facture (QR code, Factur-X). Rapprochement assisté : suggestions facture (numéro, montant, client) et dépense (montant, fournisseur), rapprochement automatique des cas certains, création de dépense en 1 clic avec catégorie devinée (historique + règles), mouvements divers (apport, TVA, IS, rémunération…), annulation |
 | **Clôture d'exercice** | Clôture par un administrateur (exercice terminé, exercices consécutifs) : résultat figé, **période verrouillée en base** (factures, encaissements, dépenses, OD ; ajout de justificatif toujours possible), à-nouveaux calculés et repris dans le FEC de l'exercice suivant, affectation du résultat (réserve légale proposée à 5 % jusqu'à 10 % du capital, dividendes, report à nouveau), réouverture avant affectation |
 | **États financiers** | Compte de résultat et bilan simplifiés (équilibre contrôlé), navigation par exercice, impression, checklist de clôture (brouillons, banque, justificatifs, impayés > 90 j), comptabilisation de l'IS estimé |
 | Comptabilité | Journal (VE, AC, BQ, OD, AN) généré automatiquement, balance, OD guidées (capital, compte courant, IS, TVA), **export FEC** conforme (18 colonnes, `SIRENFECAAAAMMJJ.txt`) |
@@ -80,7 +80,7 @@ pile uniquement) + application compilée + Playwright (`e2e/`).
   une entreprise chacun) : acompte 30 % → facture de solde → avoirs plafonnés (`acomptes-avoirs`), relances par palier et
   factures récurrentes générées par la tâche quotidienne (`recurrences-relances`), clôture N-1 avec dotations, IS, verrouillage,
   affectation et à-nouveaux du FEC (`cloture`), indemnités kilométriques (`trajets`), autoliquidation UE (`tva-internationale`),
-  expert-comptable en lecture seule (`equipe`) et import OFX (`banque-ofx`). En local : `supabase start`, puis
+  expert-comptable en lecture seule (`equipe`), import OFX (`banque-ofx`) et plusieurs comptes bancaires avec virement interne (`multi-banques`). En local : `supabase start`, puis
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (valeurs de `supabase status`),
   `NEXT_PUBLIC_SITE_URL=http://localhost:3000` et `CRON_SECRET`, `npm run build`, `npx playwright install chromium` et `npm run test:e2e` (l'application est démarrée
   si elle ne tourne pas déjà sur le port 3000).
@@ -127,6 +127,6 @@ Priorité par impact (voir aussi les risques en bas) :
 ### Limites actuelles (à afficher aux clients)
 
 - TVA déductible retenue à la date de paiement (prudent).
-- Un seul compte bancaire (512000).
+- Comptes bancaires multiples (5121xx, jusqu'à 99 par entreprise) : pas de compte en devise, pas de synchronisation bancaire automatique (import de relevés à la main).
 - L'outil prépare les chiffres : il ne dépose pas les déclarations.
 - TVA internationale : ventes à distance de biens aux particuliers de l'UE (guichet OSS) et autoliquidation des achats auprès de fournisseurs étrangers non gérées automatiquement.

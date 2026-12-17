@@ -17,7 +17,19 @@ export default async function ImprimerFacture(props: PageProps<"/imprimer/factur
   const f = data as Facture & { clients: Client; origine: { numero: string; date_emission: string } | null };
 
   // Document émis : on imprime les données figées à l'émission.
-  const { emetteur, client } = partiesFacture(f, entreprise, f.clients);
+  const parties = partiesFacture(f, entreprise, f.clients);
+  const { client } = parties;
+  let { emetteur } = parties;
+  // Brouillon : aperçu avec l'IBAN du compte de règlement choisi (figé dans le document à l'émission)
+  if (f.statut === "brouillon") {
+    const { data: choix } = await supabase.from("factures_compte_bancaire").select("compte_bancaire_id").eq("facture_id", f.id).maybeSingle();
+    const compteId = (choix as { compte_bancaire_id: string } | null)?.compte_bancaire_id;
+    if (compteId) {
+      const { data: cb } = await supabase.from("comptes_bancaires").select("iban, bic").eq("id", compteId).eq("entreprise_id", entreprise.id).maybeSingle();
+      const coord = cb as { iban: string; bic: string } | null;
+      if (coord) emetteur = { ...emetteur, iban: coord.iban, bic: coord.bic };
+    }
+  }
   const { infos, mentions } = mentionsFacture(f, emetteur, client, f.origine);
   const avoir = f.type === "avoir";
 

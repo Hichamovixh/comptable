@@ -1,0 +1,7 @@
+ligne 36: ERROR:  Facture émise : compte bancaire figé
+ligne 37: ERROR:  Facture émise : compte bancaire figé
+ligne 49: ERROR:  Compte bancaire « Ancien compte » archivé : choisissez un autre compte
+ligne 55: ERROR:  Compte bancaire introuvable dans cette entreprise
+ligne 67: ERROR:  permission denied for table factures_compte_bancaire
+ligne 73: ERROR:  Facture introuvable dans cette entreprise
+ligne 74: ERROR:  Facture introuvable dans cette entreprise
