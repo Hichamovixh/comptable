@@ -21,10 +21,10 @@ test("second compte bancaire : import OFX, rapprochement, virement interne et FE
     await ouvrir(page, "/banque/comptes");
     await expect(page.getByRole("cell", { name: /Compte principal \(512000\)/ })).toBeVisible();
     const creation = formulaire(page, "Créer le compte");
-    await creation.getByLabel("Libellé du compte").fill(LIBELLE);
+    await creation.getByLabel("Libellé du compte", { exact: true }).fill(LIBELLE);
     await creation.getByLabel("Banque", { exact: true }).fill("Banque E2E");
-    await creation.getByLabel("IBAN").fill("fr76 3000 6000 0112 3456 7890 189");
-    await creation.getByLabel("BIC").fill("AGRIFRPP");
+    await creation.getByLabel("IBAN", { exact: true }).fill("fr76 3000 6000 0112 3456 7890 189");
+    await creation.getByLabel("BIC", { exact: true }).fill("AGRIFRPP");
     await creation.getByRole("button", { name: "Créer le compte" }).click();
     await expect(page.getByRole("cell", { name: new RegExp(NOM.replace(/[()]/g, "\\$&")) })).toBeVisible();
     await expect(page.getByText(IBAN_EPARGNE.replace(/(.{4})/g, "$1 ").trim())).toBeVisible();
@@ -61,14 +61,14 @@ test("second compte bancaire : import OFX, rapprochement, virement interne et FE
     const fichier = { name: "releve-pro.ofx", mimeType: "application/x-ofx", buffer: Buffer.from(ofx, "latin1") };
 
     await ouvrir(page, "/banque");
-    await expect(page.getByLabel("Compte bancaire du relevé")).toHaveValue("auto");
+    await expect(page.getByLabel("Compte bancaire du relevé", { exact: true })).toHaveValue("auto");
     await page.getByLabel(/Relevé bancaire/).setInputFiles(fichier);
     await page.getByRole("button", { name: "Importer" }).click();
     await expect(page.getByText(`2 opération(s) importée(s) sur ${NOM} (compte reconnu dans le fichier)`)).toBeVisible();
     await expect(page.getByRole("link", { name: "À traiter (2)" })).toBeVisible();
 
     // Choisir explicitement le compte principal pour ce relevé est refusé (identifiant du fichier)
-    await page.getByLabel("Compte bancaire du relevé").selectOption({ label: "Compte principal (512000)" });
+    await page.getByLabel("Compte bancaire du relevé", { exact: true }).selectOption({ label: "Compte principal (512000)" });
     await page.getByLabel(/Relevé bancaire/).setInputFiles(fichier);
     await page.getByRole("button", { name: "Importer" }).click();
     await expect(page.getByText(/Ce relevé appartient au compte « Compte pro E2E \(512101\) »/)).toBeVisible();
@@ -80,17 +80,17 @@ test("second compte bancaire : import OFX, rapprochement, virement interne et FE
 
     // 5. Virement interne depuis le relevé (sortie du compte pro vers le compte principal)
     await page.locator("summary", { hasText: "VIREMENT VERS COMPTE COURANT" }).click();
-    await page.getByLabel("Virement interne vers").selectOption({ label: "Compte principal (512000)" });
+    await page.getByLabel("Virement interne vers", { exact: true }).selectOption({ label: "Compte principal (512000)" });
     await page.getByRole("button", { name: "Rapprocher le virement" }).click();
     await expect(page.getByRole("link", { name: "À traiter (0)" })).toBeVisible();
 
     // 6. Virement interne saisi directement (compte principal vers compte pro)
     await ouvrir(page, "/banque/comptes");
     const virement = formulaire(page, "Enregistrer le virement");
-    await virement.getByLabel("Compte débité").selectOption({ label: "Compte principal (512000)" });
-    await virement.getByLabel("Compte crédité").selectOption({ label: NOM });
-    await virement.getByLabel("Date").fill(jourDecale(0));
-    await virement.getByLabel("Montant").fill("30");
+    await virement.getByLabel("Compte débité", { exact: true }).selectOption({ label: "Compte principal (512000)" });
+    await virement.getByLabel("Compte crédité", { exact: true }).selectOption({ label: NOM });
+    await virement.getByLabel("Date", { exact: true }).fill(jourDecale(0));
+    await virement.getByLabel("Montant", { exact: true }).fill("30");
     await virement.getByRole("button", { name: "Enregistrer le virement" }).click();
     // Soldes : compte pro 300 − 80 + 30 = 250 ; compte principal 80 − 30 = 50 ; total 300
     const ligne = (nom: RegExp) => page.getByRole("row").filter({ has: page.getByRole("cell", { name: nom }) });
